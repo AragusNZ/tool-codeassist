@@ -48,8 +48,9 @@ def _epilog() -> str:
         "Transforms (-T/--transform, repeatable; order matters):\n"
         f"  {names}\n"
         f"  parameterized ({param}): remove_column:N, remove_row:N, "
-        "remove_rows_where:N=VALUE\n"
-        "  (0-based N; VALUE matches str(cell).strip()). Full detail: man codeassist."
+        "remove_rows_where:COL=VALUE\n"
+        "  (table rows: 0-based COL; object rows: COL = index or field name; "
+        "VALUE matches str(cell).strip()). Full detail: man codeassist."
     )
 
 

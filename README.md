@@ -52,11 +52,13 @@ Use **`--transform` / `-T`** (repeatable) to reshape parsed data before serializ
 | `transpose` | Swap rows and columns (ragged rows padded with `""`). |
 | `trim_cells` | Strip string cells. |
 
-**Parameterized** (single `-T` argument each; **0-based** column/row index `N`):
+**Parameterized** (single `-T` argument each):
 
-- `remove_column:N` — drop column `N` from every row.
-- `remove_row:N` — drop the row at index `N`.
-- `remove_rows_where:N=VALUE` — drop rows where column `N` exists and `str(cell).strip()` equals `VALUE.strip()`.
+- `remove_column:N` — drop a column from every row. For **list** rows, `N` is a **0-based** column index. For a uniform **list of objects** (string keys), `N` is either a 0-based index into each row’s key order (every row must use the same key order) or a **field name**; removing a missing field by name is a no-op.
+- `remove_row:N` — drop the row at **0-based** index `N` (works for list or object rows).
+- `remove_rows_where:COL=VALUE` — drop rows where that column/field exists and `str(cell).strip()` equals `VALUE.strip()`. For list rows, `COL` is a 0-based index. For object rows, `COL` is an index (same key-order rule) or a field name; rows without the field are kept.
+
+Other transforms still expect list-of-list tables unless you run `dicts_to_rows` first.
 
 Python packages (flat under [`lib/`](lib/)):
 

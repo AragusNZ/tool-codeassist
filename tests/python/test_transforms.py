@@ -146,6 +146,41 @@ class TestRemoveColumn(unittest.TestCase):
             [["b"], ["2"]],
         )
 
+    def test_dict_rows_by_index(self) -> None:
+        data = [
+            {"code": "AF", "name": "Africa"},
+            {"code": "EU", "name": "Europe"},
+        ]
+        self.assertEqual(
+            remove_column(data, "0"),
+            [{"name": "Africa"}, {"name": "Europe"}],
+        )
+
+    def test_dict_rows_by_field_name(self) -> None:
+        data = [
+            {"code": "AF", "name": "Africa"},
+            {"code": "EU", "name": "Europe"},
+        ]
+        self.assertEqual(
+            remove_column(data, "name"),
+            [{"code": "AF"}, {"code": "EU"}],
+        )
+
+    def test_dict_rows_remove_missing_field_noop(self) -> None:
+        data = [{"code": "AF"}, {"code": "EU", "name": "Europe"}]
+        self.assertEqual(remove_column(data, "name"), [{"code": "AF"}, {"code": "EU"}])
+
+    def test_mixed_list_and_dict_rows_rejected(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            remove_column([[1], {"a": 1}], "0")
+        self.assertIn("uniformly", str(ctx.exception).lower())
+
+    def test_dict_rows_key_order_mismatch_for_index(self) -> None:
+        data = [{"a": 1, "b": 2}, {"b": 3, "a": 4}]
+        with self.assertRaises(ValueError) as ctx:
+            remove_column(data, "0")
+        self.assertIn("key order", str(ctx.exception).lower())
+
 
 class TestRemoveRow(unittest.TestCase):
     def test_basic(self) -> None:
@@ -153,6 +188,10 @@ class TestRemoveRow(unittest.TestCase):
             remove_row([[1], [2], [3]], "1"),
             [[1], [3]],
         )
+
+    def test_dict_rows(self) -> None:
+        rows = [{"a": 1}, {"a": 2}, {"a": 3}]
+        self.assertEqual(remove_row(rows, "1"), [{"a": 1}, {"a": 3}])
 
     def test_out_of_range(self) -> None:
         with self.assertRaises(ValueError) as ctx:
@@ -186,6 +225,39 @@ class TestRemoveRowsWhere(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             remove_rows_where([[1, 2]], "1")
         self.assertIn("COL=VALUE", str(ctx.exception))
+
+    def test_dict_rows_by_field_name(self) -> None:
+        data = [
+            {"code": "AF", "name": "Africa"},
+            {"code": "EU", "name": "Europe"},
+        ]
+        self.assertEqual(
+            remove_rows_where(data, "name=Africa"),
+            [{"code": "EU", "name": "Europe"}],
+        )
+
+    def test_dict_rows_by_column_index(self) -> None:
+        data = [
+            {"code": "AF", "name": "Africa"},
+            {"code": "EU", "name": "Europe"},
+        ]
+        self.assertEqual(
+            remove_rows_where(data, "1=Europe"),
+            [{"code": "AF", "name": "Africa"}],
+        )
+
+    def test_dict_rows_missing_key_no_match_row_kept(self) -> None:
+        """Rows without the field are kept; rows with the field still match VALUE."""
+        data = [{"code": "AF"}, {"code": "EU", "name": "Europe"}]
+        self.assertEqual(
+            remove_rows_where(data, "name=Europe"),
+            [{"code": "AF"}],
+        )
+
+    def test_mixed_list_and_dict_rows_rejected(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            remove_rows_where([[1, 2], {"a": 1}], "0=1")
+        self.assertIn("uniformly", str(ctx.exception).lower())
 
 
 class TestTranspose(unittest.TestCase):

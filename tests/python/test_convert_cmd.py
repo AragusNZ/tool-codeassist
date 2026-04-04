@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr
@@ -39,10 +38,9 @@ class TestInteractiveConvertArray(unittest.TestCase):
             in_path = f.name
         try:
             seq = [in_path, ts_num, "", "out.ts", "n"]
-            with (
-                patch.dict(os.environ, {"CODEASSIST_SIMPLE_MENUS": "1"}),
-                patch("builtins.input", side_effect=seq),
-                patch("convert.array_cli.main", fake_main),
+            with patch("builtins.input", side_effect=seq), patch(
+                "convert.array_cli.main",
+                fake_main,
             ):
                 rc = run_convert_array([])
         finally:
@@ -78,10 +76,9 @@ class TestInteractiveConvertArray(unittest.TestCase):
                 "0",
                 "n",
             ]
-            with (
-                patch.dict(os.environ, {"CODEASSIST_SIMPLE_MENUS": "1"}),
-                patch("builtins.input", side_effect=seq),
-                patch("convert.array_cli.main", fake_main),
+            with patch("builtins.input", side_effect=seq), patch(
+                "convert.array_cli.main",
+                fake_main,
             ):
                 rc = run_convert_array([])
         finally:

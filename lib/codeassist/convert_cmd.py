@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 from collections.abc import Callable, Sequence
@@ -20,85 +19,6 @@ See: codeassist convert array --help (optional -T/--transform; man codeassist)
 
 def _usage_stderr() -> None:
     print(CONVERT_USAGE.strip(), file=sys.stderr)
-
-
-def _menu_use_tui() -> bool:
-    """True when arrow-key radio menus may use the terminal full-screen UI."""
-    v = os.environ.get("CODEASSIST_SIMPLE_MENUS", "").strip().lower()
-    if v in ("1", "yes", "true", "on", "y"):
-        return False
-    return sys.stdin.isatty() and sys.stdout.isatty()
-
-
-def _tui_radio_select(labels: tuple[str, ...], *, title: str, footer: str) -> int | None:
-    """One option highlighted like a radio control; ↑/↓ or j/k, Enter selects, q/ESC cancels."""
-    import curses
-
-    if not labels:
-        return None
-
-    def _run(stdscr: object) -> int | None:
-        import curses as _c
-
-        win = stdscr  # curses window
-        _c.curs_set(0)
-        win.keypad(True)
-        selected = 0
-        n = len(labels)
-        while True:
-            win.erase()
-            max_y, max_x = win.getmaxyx()
-            if max_y < 3 or max_x < 12:
-                return None
-            row = 0
-            for line in title.splitlines():
-                if row >= max_y - 1:
-                    break
-                clip = line[: max(0, max_x - 1)]
-                try:
-                    win.addnstr(row, 0, clip, max_x - 1)
-                except _c.error:
-                    pass
-                row += 1
-            if row < max_y - 1 and title.strip():
-                row += 1
-            list_max_row = max_y - 2
-            for i, label in enumerate(labels):
-                if row >= list_max_row:
-                    msg = f"… ({n - i} more — enlarge terminal)"
-                    try:
-                        win.addnstr(list_max_row - 1, 0, msg[: max(0, max_x - 1)], max_x - 1)
-                    except _c.error:
-                        pass
-                    break
-                mark = "(*) " if i == selected else "( ) "
-                text = mark + label
-                clip = text[: max(0, max_x - 1)]
-                attr = _c.A_REVERSE if i == selected else _c.A_NORMAL
-                try:
-                    win.addnstr(row, 0, clip, max_x - 1, attr)
-                except _c.error:
-                    pass
-                row += 1
-            foot = footer[: max(0, max_x - 1)]
-            try:
-                win.addnstr(max_y - 1, 0, foot, max_x - 1)
-            except _c.error:
-                pass
-            win.refresh()
-            ch = win.getch()
-            if ch == _c.KEY_RESIZE:
-                continue
-            if ch in (_c.KEY_UP, ord("k")):
-                selected = (selected - 1) % n
-            elif ch in (_c.KEY_DOWN, ord("j")):
-                selected = (selected + 1) % n
-            elif ch in (10, 13):
-                return selected
-            elif ch in (ord("q"), 27):
-                return None
-
-    return curses.wrapper(_run)
 
 
 def _pick_numbered(labels: Sequence[str], *, title: str, prompt: str) -> int | None:
@@ -119,23 +39,6 @@ def _pick_numbered(labels: Sequence[str], *, title: str, prompt: str) -> int | N
         if 1 <= idx <= len(labs):
             return idx - 1
         print(f"{RED}Invalid choice.{NC}", file=sys.stderr)
-
-
-def _pick_from_menu(labels: Sequence[str], *, title: str, prompt: str) -> int | None:
-    """Radio-style TUI when possible; otherwise numbered list + typed index."""
-    labs = tuple(labels)
-    footer = "↑/↓ or j/k — Enter select — q cancel"
-    if _menu_use_tui():
-        try:
-            import curses
-        except ImportError:
-            pass
-        else:
-            try:
-                return _tui_radio_select(labs, title=title, footer=footer)
-            except (curses.error, OSError, RuntimeError):
-                pass
-    return _pick_numbered(labs, title=title, prompt=prompt)
 
 
 def run_convert_array(argv: list[str]) -> int:
@@ -179,12 +82,14 @@ def _prompt_typescript_export_name() -> str | None:
 
 def _param_transform_arg_prompt(base: str) -> str:
     if base == "remove_column":
-        return "Column index (0-based N): "
+        return (
+            "Column: 0-based N for table rows, or N / field name for object rows (e.g. 1 or name): "
+        )
     if base == "remove_row":
         return "Row index (0-based N): "
     if base == "remove_rows_where":
         return (
-            "Column and value as N=value (0-based N; VALUE matches trimmed cell text): "
+            "Column and value as COL=value (COL = 0-based index or field name for object rows): "
         )
     return f"Argument for {base}: "
 
@@ -199,7 +104,7 @@ def _prompt_one_transform(
         n + (" (requires argument)" if n in param_bases else "")
         for n in names
     ]
-    idx = _pick_from_menu(
+    idx = _pick_numbered(
         labels,
         title="Transforms (order is applied left to right):",
         prompt="Select transform (number): ",
@@ -269,7 +174,7 @@ def _interactive_convert_array() -> int:
 
         options = OUTPUT_FORMATS
         while True:
-            idx = _pick_from_menu(
+            idx = _pick_numbered(
                 options,
                 title="Convert to:",
                 prompt="Select format (number): ",
@@ -277,10 +182,7 @@ def _interactive_convert_array() -> int:
             if idx is not None:
                 to_fmt = options[idx]
                 break
-            print(
-                f"{RED}Select a format (↑/↓ + Enter), a number, or Ctrl+C to quit.{NC}",
-                file=sys.stderr,
-            )
+            print(f"{RED}Invalid choice.{NC}", file=sys.stderr)
 
         ts_export: str | None = None
         if to_fmt == "typescript":

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from .helpers import require_list_of_lists
+from .helpers import require_non_empty_row_list
 
 
 def remove_row(data: object, arg: str) -> object:
-    rows = require_list_of_lists(data, "remove_row")
+    rows = require_non_empty_row_list(data, "remove_row")
     try:
         idx = int(arg)
     except ValueError as e:

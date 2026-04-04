@@ -39,9 +39,7 @@ Print usage and exit.
 .B convert array
 Interactive prompts for input file, target format, optional TypeScript export name when the target is
 .BR typescript ,
-output file name, and optional data transforms (yes/no, then a list: on a TTY, arrow\-key radio\-style selection with Enter; otherwise a numbered list). Set
-.B CODEASSIST_SIMPLE_MENUS
-to force the numbered list. Repeat transforms until you decline. Bare output names are written next to the input file; absolute paths are used as given. Paths for
+output file name, and optional data transforms (yes/no, then a numbered list; repeat until you decline). Bare output names are written next to the input file; absolute paths are used as given. Paths for
 .B \-\-input
 and
 .B \-\-output
@@ -81,19 +79,33 @@ for order):
 .B remove_column:N
 drops column
 .I N
-from each row;
+from each row (list rows: 0-based index only). For a uniform list of objects with string keys,
+.I N
+may be a 0-based index into each row\(cqs key order (all rows must share the same key order) or a field name; missing fields are left unchanged when using a name.
 .B remove_row:N
 drops row
 .IR N ;
-.B remove_rows_where:N=VALUE
+.B remove_rows_where:COL=VALUE
 drops rows where column
-.I N
+.I COL
 matches
 .I VALUE
-(stripped string comparison).
+(stripped string comparison). For list rows,
+.I COL
+is a 0-based index. For object rows,
+.I COL
+is an index (same key-order rule as
+.B remove_column
+) or a field name; rows without that field are kept.
 Most transforms expect a list of row lists;
+.B remove_column
+,
+.B remove_rows_where
+, and
+.B remove_row
+also accept a uniform list of objects (string keys) for the former two.
 .B dicts_to_rows
-expects a list of objects with string keys (header row is sorted keys).
+expects a list of objects with string keys (header row is sorted keys); use it when other table transforms must see row lists.
 .B transpose
 pads ragged rows on the right with empty strings.
 .B \-\-from\-format
@@ -108,11 +120,6 @@ or invalid API JSON is reported on stderr. See
 .B codeassist update \-\-help
 for details.
 .SH ENVIRONMENT
-.TP
-.B CODEASSIST_SIMPLE_MENUS
-If set to a non\-empty value (\fB1\fR, \fBy\fR, \fByes\fR, \fBtrue\fR, \fBon\fR), interactive
-.B "convert array"
-always uses numbered menus and typed indices instead of the full\-screen curses radio picker.
 .TP
 .B CODEASSIST_INSTALL_PREFIX
 Override
