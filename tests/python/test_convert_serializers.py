@@ -106,6 +106,29 @@ class TestBidirectionalRoundTrip(unittest.TestCase):
         text = php_export_serializer.serialize(data)
         self.assertEqual(php_export_parser.parse(text), data)
 
+    def test_php_export_short_array_seeder(self) -> None:
+        from convert.detect import infer_format
+        from convert.parsers import php_export_parser
+        from convert.serializers import FORMAT_PHP_EXPORT
+
+        src = """<?php
+
+return [
+    ['code' => 'AF', 'name' => 'Africa'],
+    ['code' => 'AS', 'name' => 'Asia'],
+];
+"""
+        data = php_export_parser.parse(src)
+        self.assertEqual(
+            data,
+            [
+                {"code": "AF", "name": "Africa"},
+                {"code": "AS", "name": "Asia"},
+            ],
+        )
+        raw = src.encode("utf-8")
+        self.assertEqual(infer_format(raw, src, ".php"), FORMAT_PHP_EXPORT)
+
     def test_typescript_round_trip(self) -> None:
         data = {"n": 42, "ok": True}
         text = serialize_typescript(data, export_name="cfg")

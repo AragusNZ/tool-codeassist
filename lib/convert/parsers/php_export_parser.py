@@ -1,4 +1,4 @@
-"""PHP export subset (``<?php return array (...);`` from our serializer) → canonical model."""
+"""PHP export subset (``<?php return array (...);`` or short ``[...]``) → canonical model."""
 
 from __future__ import annotations
 
@@ -92,6 +92,8 @@ def _parse_value(sc: _Scanner) -> object:
     if sc.i >= sc.n:
         raise PhpExportParseError("unexpected end")
     rest = sc.s[sc.i :]
+    if sc.peek() == "[":
+        return _parse_short_array(sc)
     if rest.startswith("array"):
         return _parse_array(sc)
     if _kw(rest, "NULL"):
@@ -110,27 +112,27 @@ def _parse_value(sc: _Scanner) -> object:
     raise PhpExportParseError(f"unexpected at {sc.i}: {rest[:30]!r}")
 
 
-def _parse_list_after_open(sc: _Scanner) -> list[object]:
+def _parse_list_after_open(sc: _Scanner, close: str) -> list[object]:
     out: list[object] = []
     while True:
         out.append(_parse_value(sc))
         sc.skip_ws()
         if sc.try_take(","):
             sc.skip_ws()
-            if sc.try_take(")"):
+            if sc.try_take(close):
                 return out
             continue
-        sc.take(")")
+        sc.take(close)
         return out
 
 
-def _parse_dict_after_first_key(sc: _Scanner, first_key: str) -> dict[str, object]:
+def _parse_dict_after_first_key(sc: _Scanner, first_key: str, close: str) -> dict[str, object]:
     out: dict[str, object] = {first_key: _parse_value(sc)}
     while True:
         sc.skip_ws()
         if sc.try_take(","):
             sc.skip_ws()
-            if sc.try_take(")"):
+            if sc.try_take(close):
                 return out
             k = sc.read_string()
             sc.skip_ws()
@@ -139,8 +141,24 @@ def _parse_dict_after_first_key(sc: _Scanner, first_key: str) -> dict[str, objec
             sc.i += 2
             out[k] = _parse_value(sc)
             continue
-        sc.take(")")
+        sc.take(close)
         return out
+
+
+def _parse_short_array(sc: _Scanner) -> list[object] | dict[str, object]:
+    sc.take("[")
+    sc.skip_ws()
+    if sc.try_take("]"):
+        return []
+    if sc.peek() == "'":
+        saved = sc.i
+        k = sc.read_string()
+        sc.skip_ws()
+        if sc.s[sc.i :].startswith("=>"):
+            sc.i += 2
+            return _parse_dict_after_first_key(sc, k, "]")
+        sc.i = saved
+    return _parse_list_after_open(sc, "]")
 
 
 def _parse_array(sc: _Scanner) -> list[object] | dict[str, object]:
@@ -158,9 +176,9 @@ def _parse_array(sc: _Scanner) -> list[object] | dict[str, object]:
         sc.skip_ws()
         if sc.s[sc.i :].startswith("=>"):
             sc.i += 2
-            return _parse_dict_after_first_key(sc, k)
+            return _parse_dict_after_first_key(sc, k, ")")
         sc.i = saved
-    return _parse_list_after_open(sc)
+    return _parse_list_after_open(sc, ")")
 
 
 def parse(text: str, path: Path | None = None) -> object:

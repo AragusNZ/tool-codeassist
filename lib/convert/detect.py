@@ -97,10 +97,12 @@ def _try_typescript(text: str) -> bool:
 
 def _try_php_export(text: str) -> bool:
     low = text.lower()
-    if "array" not in text:
-        return False
-    if "<?php" not in low and "return" not in low:
-        return False
+    if "<?php" not in low:
+        if "return" not in low:
+            return False
+        # Long array(...) or short [...] without an opening tag
+        if "array" not in text and "[" not in text:
+            return False
     from convert.parsers import php_export_parser
 
     try:

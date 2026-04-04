@@ -14,7 +14,7 @@ Set **`NO_COLOR`** to any non-empty value to disable ANSI colors in CLI output (
 
 ## Convert array
 
-Convert structured data between the same set of **input** and **output** types: **JSON**, **CSV**, **JavaScript** (JSON subset), **Python** literals (`ast.literal_eval`, dict/list with string keys only), **Ruby** literals (our hash/array syntax), **YAML** subset (scalars, lists, mappings—no anchors, tags, or dates), **TypeScript** (`export const … = … as const`), **PHP serialize**, and **PHP export** (`<?php return array (...);` style produced by this tool). Each format has a matching parser and serializer so round-trips work for supported data. Detection infers the format when possible (valid JSON is detected as `json`, not `javascript`). Arbitrary PHP source outside the supported export subset is not accepted.
+Convert structured data between the same set of **input** and **output** types: **JSON**, **CSV**, **JavaScript** (JSON subset), **Python** literals (`ast.literal_eval`, dict/list with string keys only), **Ruby** literals (our hash/array syntax), **YAML** subset (scalars, lists, mappings—no anchors, tags, or dates), **TypeScript** (`export const … = … as const`), **PHP serialize**, and **PHP export** (`<?php return array (...);` or short `return [...];`, as produced by this tool or typical Laravel seed data). Each format has a matching parser and serializer so round-trips work for supported data. Detection infers the format when possible (valid JSON is detected as `json`, not `javascript`). Arbitrary PHP source outside the supported export subset is not accepted.
 
 ```bash
 codeassist convert array   # prompts: input file, format menu, output name

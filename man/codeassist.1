@@ -45,7 +45,7 @@ must not contain
 .B ..
 path components. For flags and non-interactive use, run
 .BR "codeassist convert array \-\-help" .
-Input and output use the same format names; each output format has a corresponding parser so data can be converted both ways within the supported subsets. Detection order favors TypeScript (\fBexport\fR ... \fBas const\fR), PHP export (\fB<?php\fR / \fBreturn array\fR), JSON, PHP \fBserialize\fR, Ruby literals, Python literals (dict/list with string keys only), CSV, then YAML subset (\fB.yaml\fR/\fB.yml\fR, block style, or simple \fBkey: value\fR lines). Valid JSON is classified as
+Input and output use the same format names; each output format has a corresponding parser so data can be converted both ways within the supported subsets. Detection order favors TypeScript (\fBexport\fR ... \fBas const\fR), PHP export (\fB<?php\fR with \fBreturn array(...)\fR or short \fB[...]\fR), JSON, PHP \fBserialize\fR, Ruby literals, Python literals (dict/list with string keys only), CSV, then YAML subset (\fB.yaml\fR/\fB.yml\fR, block style, or simple \fBkey: value\fR lines). Valid JSON is classified as
 .B json
 , not
 .BR javascript ;
