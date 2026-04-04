@@ -210,11 +210,18 @@ def infer_format(raw: bytes, text: str, suffix: str) -> str:
     if _try_yaml_subset(text, suffix):
         return FORMAT_YAML
 
-    raise ValueError(
+    msg = (
         "Could not detect format. Supported inputs match all convert array output types "
         f"({', '.join(OUTPUT_FORMATS)}). "
         "If detection fails, use --from-format."
     )
+    low = text.lower()
+    if suffix == ".php" or "<?php" in low:
+        msg += (
+            " PHP array seed files (`return [...]` or `return array(...)`) "
+            "need a current codeassist and usually `--from-format php_export` if auto-detection fails."
+        )
+    raise ValueError(msg)
 
 
 def guess_format(path: Path) -> str:
