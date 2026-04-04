@@ -9,6 +9,7 @@ from convert.detect import infer_format, read_input
 from convert.parsers import PARSERS
 from convert.serializers import FORMAT_TYPESCRIPT, OUTPUT_FORMATS, SERIALIZERS
 from convert.serializers.typescript_serializer import serialize as serialize_typescript
+from convert.text_normalize import normalize_parse_text
 from convert.transforms import apply_transforms
 
 
@@ -30,6 +31,7 @@ def convert_file(
     Returns ``(detected_or_used_input_format, to_format)`` for messaging.
     """
     raw, text = read_input(input_path)
+    text = normalize_parse_text(text)
     src_fmt = from_format or infer_format(raw, text, input_path.suffix.lower())
     if src_fmt not in PARSERS:
         raise ValueError(f"unknown input format: {src_fmt}")

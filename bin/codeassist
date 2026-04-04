@@ -15,7 +15,7 @@ if not (_LIB / "codeassist").is_dir():
     sys.exit(127)
 sys.path.insert(0, str(_LIB))
 
-from codeassist.cli import main
+from codeassist.cli import cli_main
 
 if __name__ == "__main__":
-    raise SystemExit(main(_PKG_ROOT, sys.argv[1:]))
+    raise SystemExit(cli_main(_PKG_ROOT, sys.argv[1:]))

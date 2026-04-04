@@ -215,6 +215,10 @@ def run_update(pkg_root: Path, argv: list[str]) -> int:
                 ans = input("Apply update now? [y/N] ").strip().lower()
             except EOFError:
                 ans = ""
+            except KeyboardInterrupt:
+                print(file=sys.stderr)
+                print(f"{RED}Cancelled.{NC}", file=sys.stderr)
+                return 130
             if ans not in ("y", "yes"):
                 print("Aborted.", file=sys.stderr)
                 return 0

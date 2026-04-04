@@ -13,4 +13,4 @@ def parse(text: str, path: Path | None = None) -> object:
         if raw.startswith(b"\xef\xbb\xbf"):
             raw = raw[3:]
         return loads_bytes(raw.strip())
-    return loads_bytes(text.encode("latin-1"))
+    return loads_bytes(text.encode("utf-8"))

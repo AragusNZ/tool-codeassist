@@ -10,6 +10,7 @@ from convert.detect import (
     FORMAT_JSON,
     FORMAT_PHP_SERIALIZE,
     FORMAT_TYPESCRIPT,
+    FORMAT_YAML,
     infer_format,
     read_input,
 )
@@ -57,6 +58,16 @@ class TestDetect(unittest.TestCase):
         text = "export const data = [1, 2] as const;\n"
         raw = text.encode("utf-8")
         self.assertEqual(infer_format(raw, text, ".ts"), FORMAT_TYPESCRIPT)
+
+    def test_typescript_export_default_without_as_const(self) -> None:
+        text = "export default {\"k\": null};\n"
+        raw = text.encode("utf-8")
+        self.assertEqual(infer_format(raw, text, ".ts"), FORMAT_TYPESCRIPT)
+
+    def test_yaml_leading_document_marker(self) -> None:
+        text = "---\na: 1\n"
+        raw = text.encode("utf-8")
+        self.assertEqual(infer_format(raw, text, ".yaml"), FORMAT_YAML)
 
 
 if __name__ == "__main__":

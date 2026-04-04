@@ -30,56 +30,61 @@ def _interactive_convert_array() -> int:
     print(file=sys.stderr)
 
     try:
-        in_raw = input("Input file = ").strip()
-    except EOFError:
-        print(f"{RED}Input file is required.{NC}", file=sys.stderr)
-        return 1
-
-    if not in_raw:
-        print(f"{RED}Input file is required.{NC}", file=sys.stderr)
-        return 1
-
-    in_path = Path(in_raw).expanduser()
-    if not in_path.is_file():
-        print(f"{RED}Not a file: {in_raw}{NC}", file=sys.stderr)
-        return 1
-
-    in_abs = in_path.resolve()
-
-    from convert.serializers import OUTPUT_FORMATS
-
-    options = OUTPUT_FORMATS
-    print(file=sys.stderr)
-    print("Convert to:", file=sys.stderr)
-    for i, name in enumerate(options, start=1):
-        print(f"  {i}) {name}", file=sys.stderr)
-    while True:
         try:
-            choice = input("Select format (number): ").strip()
+            in_raw = input("Input file = ").strip()
         except EOFError:
-            choice = ""
-        if not choice.isdigit():
+            print(f"{RED}Input file is required.{NC}", file=sys.stderr)
+            return 1
+
+        if not in_raw:
+            print(f"{RED}Input file is required.{NC}", file=sys.stderr)
+            return 1
+
+        in_path = Path(in_raw).expanduser()
+        if not in_path.is_file():
+            print(f"{RED}Not a file: {in_raw}{NC}", file=sys.stderr)
+            return 1
+
+        in_abs = in_path.resolve()
+
+        from convert.serializers import OUTPUT_FORMATS
+
+        options = OUTPUT_FORMATS
+        print(file=sys.stderr)
+        print("Convert to:", file=sys.stderr)
+        for i, name in enumerate(options, start=1):
+            print(f"  {i}) {name}", file=sys.stderr)
+        while True:
+            try:
+                choice = input("Select format (number): ").strip()
+            except EOFError:
+                choice = ""
+            if not choice.isdigit():
+                print(f"{RED}Invalid choice.{NC}", file=sys.stderr)
+                continue
+            idx = int(choice)
+            if 1 <= idx <= len(options):
+                to_fmt = options[idx - 1]
+                break
             print(f"{RED}Invalid choice.{NC}", file=sys.stderr)
-            continue
-        idx = int(choice)
-        if 1 <= idx <= len(options):
-            to_fmt = options[idx - 1]
-            break
-        print(f"{RED}Invalid choice.{NC}", file=sys.stderr)
 
-    print(file=sys.stderr)
-    try:
-        out_raw = input("Output file = ").strip()
-    except EOFError:
-        out_raw = ""
+        print(file=sys.stderr)
+        try:
+            out_raw = input("Output file = ").strip()
+        except EOFError:
+            out_raw = ""
 
-    if not out_raw:
-        print(f"{RED}Output file is required.{NC}", file=sys.stderr)
-        return 1
+        if not out_raw:
+            print(f"{RED}Output file is required.{NC}", file=sys.stderr)
+            return 1
 
-    return run_convert_array(
-        ["--input", str(in_abs), "--to-format", to_fmt, "--output", out_raw],
-    )
+        return run_convert_array(
+            ["--input", str(in_abs), "--to-format", to_fmt, "--output", out_raw],
+        )
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        print(f"{RED}Cancelled.{NC}", file=sys.stderr)
+        return 130
 
 
 def run_convert(argv: list[str]) -> int:

@@ -106,6 +106,58 @@ class TestBidirectionalRoundTrip(unittest.TestCase):
         text = php_export_serializer.serialize(data)
         self.assertEqual(php_export_parser.parse(text), data)
 
+    def test_yaml_document_markers_and_pipe(self) -> None:
+        from convert.parsers import yaml_subset_parser
+
+        doc = "---\nbody: |\n  line1\n  line2\n...\n"
+        self.assertEqual(
+            yaml_subset_parser.parse(doc),
+            {"body": "line1\nline2"},
+        )
+
+    def test_json_and_javascript_bom(self) -> None:
+        from convert.parsers import javascript_parser, json_parser
+
+        blob = "\ufeff{\"a\": 1}\n"
+        self.assertEqual(json_parser.parse(blob), {"a": 1})
+        self.assertEqual(javascript_parser.parse(blob), {"a": 1})
+
+    def test_php_export_double_quote_comments(self) -> None:
+        from convert.parsers import php_export_parser
+
+        src = """<?php
+// top
+return [ "x" => "a\\nb", 'y' => 1 ];
+"""
+        self.assertEqual(
+            php_export_parser.parse(src),
+            {"x": "a\nb", "y": 1},
+        )
+
+    def test_ruby_symbol_keys_and_single_quoted(self) -> None:
+        from convert.parsers import ruby_parser
+
+        self.assertEqual(
+            ruby_parser.parse('{ :a => 1, "b" => \'x\' }'),
+            {"a": 1, "b": "x"},
+        )
+        self.assertEqual(
+            ruby_parser.parse("{ 'k' => 'single' }"),
+            {"k": "single"},
+        )
+
+    def test_typescript_export_default_and_spaced_as_const(self) -> None:
+        from convert.parsers import typescript_parser
+
+        self.assertEqual(
+            typescript_parser.parse("export default [3] ; "),
+            [3],
+        )
+        self.assertEqual(
+            typescript_parser.parse('export const data = {"z":true}  as  const  ;;'),
+            {"z": True},
+        )
+
     def test_php_export_short_array_seeder(self) -> None:
         from convert.detect import infer_format
         from convert.parsers import php_export_parser

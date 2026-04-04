@@ -41,6 +41,14 @@ def _parse_mapping_key(key: str) -> str:
     return k
 
 
+def _is_doc_start_line(stripped: str) -> bool:
+    return stripped == "---"
+
+
+def _is_doc_end_line(stripped: str) -> bool:
+    return stripped == "..."
+
+
 class _Doc:
     def __init__(self, lines: list[str]) -> None:
         self.lines = lines
@@ -80,6 +88,9 @@ class _Doc:
             if ind != min_indent:
                 raise YamlSubsetParseError(f"mapping expects indent {min_indent}, got {ind}")
             raw = self.lines[self.i][ind:]
+            if _is_doc_end_line(raw.strip()):
+                self.i += 1
+                return d
             if raw.startswith("-"):
                 return d
             if ":" not in raw:
@@ -88,12 +99,15 @@ class _Doc:
             key = _parse_mapping_key(key_part)
             tail = tail.strip()
             self.i += 1
-            if tail == "|-":
+            if tail in ("|-", "|"):
                 ci = self.peek_indent()
                 if ci is None:
                     d[key] = ""
                     continue
-                d[key] = self.parse_block_scalar(ci)
+                body = self.parse_block_scalar(ci)
+                if tail == "|" and body.endswith("\n"):
+                    body = body[:-1]
+                d[key] = body
             elif tail == "":
                 ci = self.peek_indent()
                 if ci is None or ci <= ind:
@@ -122,6 +136,8 @@ class _Doc:
                 raise YamlSubsetParseError(f"sequence expects indent {min_indent}, got {ind}")
             raw = self.lines[self.i][ind:]
             if not raw.startswith("-"):
+                if _is_doc_end_line(raw.strip()):
+                    self.i += 1
                 return items
             rest = raw[1:].strip()
             self.i += 1
@@ -158,12 +174,15 @@ class _Doc:
                         k2 = _parse_mapping_key(kp)
                         t2 = t2.strip()
                         self.i += 1
-                        if t2 == "|-":
+                        if t2 in ("|-", "|"):
                             ci2 = self.peek_indent()
                             if ci2 is None:
                                 item[k2] = ""
                             else:
-                                item[k2] = self.parse_block_scalar(ci2)
+                                b2 = self.parse_block_scalar(ci2)
+                                if t2 == "|" and b2.endswith("\n"):
+                                    b2 = b2[:-1]
+                                item[k2] = b2
                         elif t2 == "":
                             ci2 = self.peek_indent()
                             if ci2 is None or ci2 <= ind2:
@@ -197,19 +216,44 @@ class _Doc:
             items.append(_parse_scalar(rest))
         return items
 
+    def _consume_trailing_markers(self) -> None:
+        while True:
+            self.skip_empty()
+            if self.i >= self.n:
+                break
+            indt = _line_indent(self.lines[self.i])
+            tail = self.lines[self.i][indt:].strip()
+            if _is_doc_end_line(tail) or _is_doc_start_line(tail):
+                self.i += 1
+                continue
+            raise YamlSubsetParseError(f"trailing content after document: {tail!r}")
+
     def parse_document(self) -> object:
-        self.skip_empty()
-        if self.i >= self.n:
-            raise ValueError("empty yaml subset input")
+        while True:
+            self.skip_empty()
+            if self.i >= self.n:
+                raise ValueError("empty yaml subset input")
+            ind0 = _line_indent(self.lines[self.i])
+            raw0 = self.lines[self.i][ind0:].strip()
+            if _is_doc_start_line(raw0) or _is_doc_end_line(raw0):
+                self.i += 1
+                continue
+            break
         ind0 = _line_indent(self.lines[self.i])
         raw0 = self.lines[self.i][ind0:].strip()
         if raw0 in ("[]", "{}"):
             self.i += 1
-            return [] if raw0 == "[]" else {}
+            result: object = [] if raw0 == "[]" else {}
+            self._consume_trailing_markers()
+            return result
         if self.lines[self.i][ind0:].lstrip().startswith("-"):
-            return self.parse_block_sequence(ind0)
+            result = self.parse_block_sequence(ind0)
+            self._consume_trailing_markers()
+            return result
         if ":" in self.lines[self.i][ind0:]:
-            return self.parse_block_mapping(ind0)
+            result = self.parse_block_mapping(ind0)
+            self._consume_trailing_markers()
+            return result
         raise YamlSubsetParseError(f"cannot parse root {raw0!r}")
 
 

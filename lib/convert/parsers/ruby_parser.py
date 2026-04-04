@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from convert.text_normalize import normalize_parse_text
+
 
 class RubyParseError(ValueError):
     pass
@@ -77,6 +79,62 @@ class _Scanner:
                 self.i += 1
         raise RubyParseError("unterminated string")
 
+    def read_single_quoted(self) -> str:
+        self.skip_ws()
+        if self.i >= self.n or self.s[self.i] != "'":
+            raise RubyParseError("expected single-quoted string")
+        self.i += 1
+        out: list[str] = []
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\":
+                self.i += 1
+                if self.i >= self.n:
+                    raise RubyParseError("escape at end of string")
+                e = self.s[self.i]
+                self.i += 1
+                if e == "\\":
+                    out.append("\\")
+                elif e == "'":
+                    out.append("'")
+                else:
+                    out.append("\\")
+                    out.append(e)
+            elif c == "'":
+                self.i += 1
+                return "".join(out)
+            else:
+                out.append(c)
+                self.i += 1
+        raise RubyParseError("unterminated string")
+
+    def read_identifier(self) -> str:
+        self.skip_ws()
+        if self.i >= self.n or not (self.s[self.i].isalpha() or self.s[self.i] == "_"):
+            raise RubyParseError("expected identifier")
+        start = self.i
+        self.i += 1
+        while self.i < self.n and (self.s[self.i].isalnum() or self.s[self.i] == "_"):
+            self.i += 1
+        return self.s[start : self.i]
+
+    def read_hash_key(self) -> str:
+        self.skip_ws()
+        if self.i >= self.n:
+            raise RubyParseError("expected hash key")
+        if self.s[self.i] == ":":
+            self.i += 1
+            if self.peek() == '"':
+                return self.read_string()
+            if self.peek() == "'":
+                return self.read_single_quoted()
+            return self.read_identifier()
+        if self.peek() == '"':
+            return self.read_string()
+        if self.peek() == "'":
+            return self.read_single_quoted()
+        raise RubyParseError("expected hash key")
+
     def read_number(self) -> int | float:
         self.skip_ws()
         start = self.i
@@ -102,7 +160,8 @@ def _kw(rest: str, kw: str) -> bool:
         return False
     if len(rest) == len(kw):
         return True
-    return rest[len(kw)] in ",}] \t\n\r"
+    nxt = rest[len(kw)]
+    return nxt in ",}] \t\n\r" or not (nxt.isalnum() or nxt == "_")
 
 
 def _parse_value(sc: _Scanner) -> object:
@@ -121,6 +180,8 @@ def _parse_value(sc: _Scanner) -> object:
         return False
     if sc.peek() == '"':
         return sc.read_string()
+    if sc.peek() == "'":
+        return sc.read_single_quoted()
     if sc.peek() in "[{":
         if sc.peek() == "[":
             return _parse_list(sc)
@@ -155,7 +216,7 @@ def _parse_hash(sc: _Scanner) -> dict[str, object]:
         return {}
     out: dict[str, object] = {}
     while True:
-        k = sc.read_string()
+        k = sc.read_hash_key()
         sc.skip_ws()
         if not sc.try_consume("=>"):
             raise RubyParseError("expected =>")
@@ -171,7 +232,7 @@ def _parse_hash(sc: _Scanner) -> dict[str, object]:
 
 
 def parse(text: str, path: Path | None = None) -> object:
-    t = text.strip()
+    t = normalize_parse_text(text)
     if not t:
         raise ValueError("empty ruby input")
     sc = _Scanner(t)

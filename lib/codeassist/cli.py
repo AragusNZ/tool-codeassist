@@ -43,3 +43,15 @@ def main(pkg_root: Path, argv: list[str]) -> int:
     print(f"{RED}Unknown subcommand: {sub}{NC}", file=sys.stderr)
     print(format_main_help(), file=sys.stderr)
     return 1
+
+
+def cli_main(pkg_root: Path, argv: list[str]) -> int:
+    """Run ``main``; map user interrupt and broken stdout pipe to clean exits."""
+    try:
+        return main(pkg_root, argv)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        print(f"{RED}Cancelled.{NC}", file=sys.stderr)
+        return 130
+    except BrokenPipeError:
+        return 0

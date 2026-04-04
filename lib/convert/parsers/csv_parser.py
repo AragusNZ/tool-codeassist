@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import csv
-import io
 from pathlib import Path
+
+from convert.csv_read import read_csv_rows
 
 
 def parse(text: str, path: Path | None = None) -> object:
-    sample = text[:8192] if len(text) > 8192 else text
-    try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    f = io.StringIO(text)
-    reader = csv.reader(f, dialect)
-    rows = list(reader)
+    rows = read_csv_rows(text)
     if not rows:
         return []
     header = rows[0]

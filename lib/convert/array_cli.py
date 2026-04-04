@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description=(
             "Convert structured data between JSON, CSV, Python literals, JavaScript (JSON subset), "
-            "Ruby, YAML subset, TypeScript (as const), and PHP serialize/export."
+            "Ruby, YAML subset, TypeScript (export const/default; JSON value body), and PHP serialize/export."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=_epilog(),

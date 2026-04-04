@@ -220,3 +220,21 @@ class TestUpdateFetch(unittest.TestCase):
                         rc = run_update(root, [])
             self.assertEqual(rc, 0)
             self.assertIn("Aborted", err.getvalue())
+
+    def test_newer_available_ctrl_c_at_prompt(self) -> None:
+        _patch_no_curl(self)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _pkg_root_with_version(Path(tmp), "0.9.0")
+            (root / ".git").mkdir()
+            err = io.StringIO()
+            body = json.dumps({"tag_name": "v1.0.0", "assets": []}).encode("utf-8")
+            with patch.object(
+                update_cmd.urllib.request,
+                "urlopen",
+                return_value=_FakeUrlResp(200, body),
+            ):
+                with patch("builtins.input", side_effect=KeyboardInterrupt):
+                    with redirect_stderr(err):
+                        rc = run_update(root, [])
+            self.assertEqual(rc, 130)
+            self.assertIn("Cancelled", err.getvalue())

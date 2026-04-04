@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from convert.text_normalize import normalize_parse_text
+
 
 class PhpExportParseError(ValueError):
     pass
@@ -16,8 +18,25 @@ class _Scanner:
         self.n = len(s)
 
     def skip_ws(self) -> None:
-        while self.i < self.n and self.s[self.i] in " \t\n\r":
-            self.i += 1
+        while self.i < self.n:
+            if self.s[self.i] in " \t\n\r":
+                self.i += 1
+                continue
+            if self.i + 1 < self.n and self.s[self.i : self.i + 2] == "//":
+                self.i += 2
+                while self.i < self.n and self.s[self.i] != "\n":
+                    self.i += 1
+                continue
+            if self.i + 1 < self.n and self.s[self.i : self.i + 2] == "/*":
+                self.i += 2
+                while self.i + 1 < self.n and not (
+                    self.s[self.i] == "*" and self.s[self.i + 1] == "/"
+                ):
+                    self.i += 1
+                if self.i + 1 < self.n:
+                    self.i += 2
+                continue
+            break
 
     def peek(self) -> str:
         self.skip_ws()
@@ -57,6 +76,52 @@ class _Scanner:
                 out.append(c)
                 self.i += 1
         raise PhpExportParseError("unterminated string")
+
+    def read_double_quoted_string(self) -> str:
+        self.skip_ws()
+        if self.i >= self.n or self.s[self.i] != '"':
+            raise PhpExportParseError("expected double-quoted string")
+        self.i += 1
+        out: list[str] = []
+        while self.i < self.n:
+            c = self.s[self.i]
+            if c == "\\":
+                self.i += 1
+                if self.i >= self.n:
+                    raise PhpExportParseError("escape at end of string")
+                e = self.s[self.i]
+                self.i += 1
+                if e == "n":
+                    out.append("\n")
+                elif e == "r":
+                    out.append("\r")
+                elif e == "t":
+                    out.append("\t")
+                elif e == '"':
+                    out.append('"')
+                elif e == "\\":
+                    out.append("\\")
+                elif e == "$":
+                    out.append("$")
+                else:
+                    out.append(e)
+            elif c == '"':
+                self.i += 1
+                return "".join(out)
+            else:
+                out.append(c)
+                self.i += 1
+        raise PhpExportParseError("unterminated string")
+
+    def read_php_string(self) -> str:
+        self.skip_ws()
+        if self.i >= self.n:
+            raise PhpExportParseError("expected string")
+        if self.s[self.i] == "'":
+            return self.read_string()
+        if self.s[self.i] == '"':
+            return self.read_double_quoted_string()
+        raise PhpExportParseError("expected quoted string")
 
     def read_number(self) -> int | float:
         self.skip_ws()
@@ -107,6 +172,8 @@ def _parse_value(sc: _Scanner) -> object:
         return False
     if sc.peek() == "'":
         return sc.read_string()
+    if sc.peek() == '"':
+        return sc.read_double_quoted_string()
     if sc.peek().isdigit() or (sc.peek() in "+-" and sc.i + 1 < sc.n and sc.s[sc.i + 1].isdigit()):
         return sc.read_number()
     raise PhpExportParseError(f"unexpected at {sc.i}: {rest[:30]!r}")
@@ -134,7 +201,7 @@ def _parse_dict_after_first_key(sc: _Scanner, first_key: str, close: str) -> dic
             sc.skip_ws()
             if sc.try_take(close):
                 return out
-            k = sc.read_string()
+            k = sc.read_php_string()
             sc.skip_ws()
             if not sc.s[sc.i :].startswith("=>"):
                 raise PhpExportParseError("expected =>")
@@ -150,9 +217,9 @@ def _parse_short_array(sc: _Scanner) -> list[object] | dict[str, object]:
     sc.skip_ws()
     if sc.try_take("]"):
         return []
-    if sc.peek() == "'":
+    if sc.peek() in "'\"":
         saved = sc.i
-        k = sc.read_string()
+        k = sc.read_php_string()
         sc.skip_ws()
         if sc.s[sc.i :].startswith("=>"):
             sc.i += 2
@@ -170,9 +237,9 @@ def _parse_array(sc: _Scanner) -> list[object] | dict[str, object]:
     sc.skip_ws()
     if sc.try_take(")"):
         return []
-    if sc.peek() == "'":
+    if sc.peek() in "'\"":
         saved = sc.i
-        k = sc.read_string()
+        k = sc.read_php_string()
         sc.skip_ws()
         if sc.s[sc.i :].startswith("=>"):
             sc.i += 2
@@ -181,15 +248,27 @@ def _parse_array(sc: _Scanner) -> list[object] | dict[str, object]:
     return _parse_list_after_open(sc, ")")
 
 
+def _strip_leading_php_line_comments(t: str) -> str:
+    lines = t.splitlines()
+    i = 0
+    while i < len(lines):
+        s = lines[i].strip()
+        if not s or s.startswith("//"):
+            i += 1
+            continue
+        break
+    return "\n".join(lines[i:]).strip()
+
+
 def parse(text: str, path: Path | None = None) -> object:
-    t = text.strip()
+    t = normalize_parse_text(text)
     if not t:
         raise ValueError("empty php export input")
     low = t.lower()
     if "<?php" in low:
         idx = low.index("<?php")
         t = t[idx + 5 :]
-    t = t.strip()
+    t = _strip_leading_php_line_comments(t.strip())
     if t.lower().startswith("return"):
         t = t[6:].lstrip()
     t = t.rstrip().rstrip(";").strip()

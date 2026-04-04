@@ -45,7 +45,7 @@ must not contain
 .B ..
 path components. For flags and non-interactive use, run
 .BR "codeassist convert array \-\-help" .
-Input and output use the same format names; each output format has a corresponding parser so data can be converted both ways within the supported subsets. Detection order favors TypeScript (\fBexport\fR ... \fBas const\fR), PHP export (\fB<?php\fR with \fBreturn array(...)\fR or short \fB[...]\fR), JSON, PHP \fBserialize\fR, Ruby literals, Python literals (dict/list with string keys only), CSV, then YAML subset (\fB.yaml\fR/\fB.yml\fR, block style, or simple \fBkey: value\fR lines). Valid JSON is classified as
+Input and output use the same format names; each output format has a corresponding parser so data can be converted both ways within the supported subsets. Detection order favors TypeScript (\fBexport const\fR ... or \fBexport default\fR; value is JSON, not arbitrary TS literals), PHP export (\fB<?php\fR with \fBreturn array(...)\fR or short \fB[...]\fR; single\- or double\-quoted strings; \fB//\fR line comments before \fBreturn\fR and \fB//\fR/\fB/* */\fR between tokens), JSON, PHP \fBserialize\fR, Ruby literals, Python literals (dict/list with string keys only), CSV, then YAML subset (\fB.yaml\fR/\fB.yml\fR, block style, optional \fB---\fR/\fB...\fR markers, \fB|\fR/\fB|-\fR block text). Valid JSON is classified as
 .B json
 , not
 .BR javascript ;
@@ -94,6 +94,7 @@ expects a list of objects with string keys (header row is sorted keys).
 pads ragged rows on the right with empty strings.
 .B \-\-from\-format
 accepts any of the format names above. PHP serialize input is parsed with size and nesting limits to contain hostile payloads.
+Parsers accept data\-shaped subsets only: \fBjson\fR/\fBjavascript\fR are strict JSON (BOM and surrounding whitespace stripped). \fBruby\fR supports \fBnil\fR/\fBtrue\fR/\fBfalse\fR, numbers, double\- and single\-quoted strings, arrays, and hashes with string or symbol keys (\fB:foo\fR, \fB:"a"\fR). \fByaml\fR matches the tool\(cqs block subset (2\-space indent; flow \fB[]\fR/\fB{}\fR only where documented). \fBcsv\fR uses the same sniffing for detection and parse. \fBpython\fR is \fBast.literal_eval\fR. \fBphp_export\fR rejects variables, calls, and non\-literal syntax outside the supported array/tree subset.
 .TP
 .B update
 .RI [ \-y | \-\-yes ]

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import patch
 
-from codeassist.cli import main
+from codeassist.cli import cli_main, main
 
 
 def _repo_root() -> Path:
@@ -36,3 +39,20 @@ class TestCodeassistCli(unittest.TestCase):
 
     def test_update_help(self) -> None:
         self.assertEqual(main(_repo_root(), ["update", "--help"]), 0)
+
+    def test_cli_main_uncaught_keyboard_interrupt(self) -> None:
+        root = _repo_root()
+
+        def boom(_pkg: Path, _argv: list[str]) -> int:
+            raise KeyboardInterrupt
+
+        err = io.StringIO()
+        with patch("codeassist.cli.main", side_effect=boom):
+            with redirect_stderr(err):
+                self.assertEqual(cli_main(root, ["convert"]), 130)
+        self.assertIn("Cancelled", err.getvalue())
+
+    def test_cli_main_broken_pipe(self) -> None:
+        root = _repo_root()
+        with patch("codeassist.cli.main", side_effect=BrokenPipeError):
+            self.assertEqual(cli_main(root, ["--version"]), 0)

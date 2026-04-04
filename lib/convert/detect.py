@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import ast
 import csv
-import io
 import json
 from pathlib import Path
 from typing import Final
 
+from convert.csv_read import read_csv_rows
 from convert.php_serialize_codec import PhpSerializeError, loads_bytes
 from convert.serializers import (
     FORMAT_CSV,
@@ -21,6 +21,7 @@ from convert.serializers import (
     FORMAT_YAML,
     OUTPUT_FORMATS,
 )
+from convert.text_normalize import normalize_parse_text
 
 
 def read_input(path: Path) -> tuple[bytes, str]:
@@ -47,17 +48,14 @@ def _try_json(text: str) -> bool:
 
 
 def _try_csv(text: str) -> bool:
-    t = text.strip("\ufeff").strip()
+    t = normalize_parse_text(text)
     if not t or _try_json(t):
         return False
-    sample = t[:8192]
-    try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-    except csv.Error:
+    first_line = next((ln.strip() for ln in t.splitlines() if ln.strip()), "")
+    if first_line == "---":
         return False
-    f = io.StringIO(t)
     try:
-        rows = list(csv.reader(f, dialect))
+        rows = read_csv_rows(t)
     except csv.Error:
         return False
     if len(rows) < 1:
@@ -84,7 +82,10 @@ def _try_php_serialize(raw: bytes) -> bool:
 
 
 def _try_typescript(text: str) -> bool:
-    if "export" not in text or "as const" not in text:
+    low = text.lower()
+    if "export" not in low:
+        return False
+    if "const" not in low and "default" not in low:
         return False
     from convert.parsers import typescript_parser
 
@@ -218,4 +219,4 @@ def infer_format(raw: bytes, text: str, suffix: str) -> str:
 
 def guess_format(path: Path) -> str:
     raw, text = read_input(path)
-    return infer_format(raw, text, path.suffix.lower())
+    return infer_format(raw, normalize_parse_text(text), path.suffix.lower())

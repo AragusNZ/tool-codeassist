@@ -14,7 +14,19 @@ Set **`NO_COLOR`** to any non-empty value to disable ANSI colors in CLI output (
 
 ## Convert array
 
-Convert structured data between the same set of **input** and **output** types: **JSON**, **CSV**, **JavaScript** (JSON subset), **Python** literals (`ast.literal_eval`, dict/list with string keys only), **Ruby** literals (our hash/array syntax), **YAML** subset (scalars, lists, mappings—no anchors, tags, or dates), **TypeScript** (`export const … = … as const`), **PHP serialize**, and **PHP export** (`<?php return array (...);` or short `return [...];`, as produced by this tool or typical Laravel seed data). Each format has a matching parser and serializer so round-trips work for supported data. Detection infers the format when possible (valid JSON is detected as `json`, not `javascript`). Arbitrary PHP source outside the supported export subset is not accepted.
+Convert structured data between the same set of **input** and **output** types: **JSON**, **CSV**, **JavaScript** (JSON subset), **Python** literals (`ast.literal_eval`, dict/list with string keys only), **Ruby** literals (our hash/array syntax), **YAML** subset (scalars, lists, mappings—no anchors, tags, or dates), **TypeScript** (`export const … = … as const` or `export default …`; body is **JSON**, not arbitrary TS object literal syntax), **PHP serialize**, and **PHP export** (`<?php return array (...);` or short `return [...];`, as produced by this tool or typical Laravel seed data). Each format has a matching parser and serializer so round-trips work for supported data. Detection infers the format when possible (valid JSON is detected as `json`, not `javascript`). Arbitrary PHP source outside the supported export subset is not accepted.
+
+**Input subsets (real-world tolerant, not full languages):**
+
+| Format | What the parser accepts |
+| ------ | ------------------------ |
+| `json` / `javascript` | Strict JSON; UTF-8 BOM and surrounding whitespace are ignored. |
+| `typescript` | `export const name = …` or `export default …`; value must be JSON; optional trailing `as const` / `;`. |
+| `php_export` | Literal arrays (`array()` / `[]`), scalars, `=>` maps with quoted keys; `//` before `return` and `//` / `/* */` between tokens; no variables or calls. |
+| `ruby` | `nil` / `true` / `false`, numbers, double- and single-quoted strings, arrays, `{ … }` hashes with string or symbol keys (`:sym`, `:"sym"`). |
+| `yaml` | Block mappings/lists (2-space indent), optional `---` / `...` document markers, `|` / `|-` block scalars; see man page for limits. |
+| `csv` | Same delimiter sniffing for detection and parse; UTF-8 BOM stripped before parsing. |
+| `python` | `ast.literal_eval` on dicts/lists with string keys only (clearer error message on failure). |
 
 ```bash
 codeassist convert array   # prompts: input file, format menu, output name

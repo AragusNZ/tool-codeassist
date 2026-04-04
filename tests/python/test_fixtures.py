@@ -10,9 +10,19 @@ from pathlib import Path
 from convert.detect import (
     FORMAT_CSV,
     FORMAT_JSON,
+    FORMAT_PHP_EXPORT,
     FORMAT_PHP_SERIALIZE,
+    FORMAT_RUBY,
+    FORMAT_TYPESCRIPT,
+    FORMAT_YAML,
     infer_format,
     read_input,
+)
+from convert.parsers import (
+    csv_parser,
+    php_export_parser,
+    ruby_parser,
+    yaml_subset_parser,
 )
 from convert.pipeline import convert_file
 
@@ -22,7 +32,16 @@ _FIX = _REPO / "tests" / "fixtures" / "array-convert"
 
 class TestArrayConvertFixtures(unittest.TestCase):
     def test_fixture_paths_exist(self) -> None:
-        for name in ("sample.json", "sample.csv", "sample.php_serialize.txt"):
+        for name in (
+            "sample.json",
+            "sample.csv",
+            "sample.php_serialize.txt",
+            "doc.yaml",
+            "bom.csv",
+            "seed_double.php",
+            "default_export.ts",
+            "symbols.ruby",
+        ):
             self.assertTrue((_FIX / name).is_file(), msg=name)
 
     def test_infer_format_per_fixture(self) -> None:
@@ -30,12 +49,27 @@ class TestArrayConvertFixtures(unittest.TestCase):
             ("sample.json", FORMAT_JSON),
             ("sample.csv", FORMAT_CSV),
             ("sample.php_serialize.txt", FORMAT_PHP_SERIALIZE),
+            ("doc.yaml", FORMAT_YAML),
+            ("bom.csv", FORMAT_CSV),
+            ("seed_double.php", FORMAT_PHP_EXPORT),
+            ("default_export.ts", FORMAT_TYPESCRIPT),
+            ("symbols.ruby", FORMAT_RUBY),
         ]
         for fname, want in cases:
             with self.subTest(fname=fname):
                 p = _FIX / fname
                 raw, text = read_input(p)
                 self.assertEqual(infer_format(raw, text, p.suffix.lower()), want)
+
+    def test_robust_fixture_parse_samples(self) -> None:
+        y = yaml_subset_parser.parse((_FIX / "doc.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(y, {"foo": 1, "bar": "two"})
+        rows = csv_parser.parse((_FIX / "bom.csv").read_text(encoding="utf-8"))
+        self.assertEqual(rows, [{"a": "1", "b": "2"}])
+        php = php_export_parser.parse((_FIX / "seed_double.php").read_text(encoding="utf-8"))
+        self.assertEqual(php, {"a": 1, "b": "y"})
+        rb = ruby_parser.parse((_FIX / "symbols.ruby").read_text(encoding="utf-8"))
+        self.assertEqual(rb, {"code": "x", "y": 1, "z": "q"})
 
     def test_json_object_fixture_to_csv(self) -> None:
         """A JSON object serializes to CSV as key/value rows (see serializers/csv)."""

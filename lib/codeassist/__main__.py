@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from codeassist.cli import main
+from codeassist.cli import cli_main
 from codeassist.paths import lib_dir, package_root_from_main_module
 
 if __name__ == "__main__":
@@ -15,4 +15,4 @@ if __name__ == "__main__":
     lib_s = str(lib)
     if lib_s not in sys.path:
         sys.path.insert(0, lib_s)
-    raise SystemExit(main(pkg_root, sys.argv[1:]))
+    raise SystemExit(cli_main(pkg_root, sys.argv[1:]))
