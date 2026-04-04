@@ -22,7 +22,7 @@ def format_main_help() -> str:
         "   codeassist [help | -h | --help]",
         "   codeassist <command> [-h | --help]",
         "   codeassist <command> [arguments]",
-        "   codeassist convert array   # data format conversion",
+        "   codeassist convert <name>    # e.g. array — data format conversion",
         "",
         "Code Assistant for tackling menial coding tasks — extend subcommands in lib/codeassist/.",
         "",
