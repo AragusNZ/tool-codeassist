@@ -1,0 +1,127 @@
+.TH CODEASSIST 1 "April 2026" "" "User Commands"
+.SH NAME
+codeassist \- Code Assistant for tackling menial coding tasks
+.SH SYNOPSIS
+.B codeassist
+.RI [ \-V | \-\-version ]
+.br
+.B codeassist
+.RI [ help | \-h | \-\-help ]
+.br
+.B codeassist
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B codeassist
+helps you perform menial coding tasks (for example converting data between code formats). With no arguments it prints a short usage summary.
+
+Requires Python 3.10 or newer.
+
+The program resolves its install root from the real path of the
+.B codeassist
+executable (parent of
+.B bin/
+is the package root) so a symlinked
+.B PREFIX/bin/codeassist
+still finds
+.B lib/
+and
+.BR share/ .
+.SH OPTIONS
+.TP
+.BR \-V ", " \-\-version
+Print the program version and exit.
+.TP
+.BR help ", " \-h ", " \-\-help
+Print usage and exit.
+.SH COMMANDS
+.TP
+.B convert array
+Interactive prompts for input file, target format, and output name. Bare output names are written next to the input file; absolute paths are used as given. For flags and non-interactive use, run
+.BR "codeassist convert array \-\-help" .
+Input is detected as JSON, CSV, or PHP
+.B serialize
+data; arbitrary PHP source is not supported. Output formats:
+.BR json ", " csv ", " javascript " (JSON data, valid in modern JS), " php_serialize ", and " php_export .
+PHP serialize input is parsed with size and nesting limits to contain hostile payloads.
+.TP
+.B update
+.RI [ \-y | \-\-yes ]
+Check GitHub for a newer release and optionally install (git pull + make install, or release .deb). Malformed
+.B CODEASSIST_UPDATE_REPO_SLUG
+or invalid API JSON is reported on stderr. See
+.B codeassist update \-\-help
+for details.
+.SH ENVIRONMENT
+.TP
+.B CODEASSIST_INSTALL_PREFIX
+Override
+.B PREFIX
+when reinstalling from a git checkout during
+.BR "codeassist update" .
+.TP
+.B CODEASSIST_UPDATE_REPO_SLUG
+GitHub
+.B owner/repo
+for release checks (default in the
+.B update
+implementation under
+.BR lib/codeassist/ ).
+Must be
+.B owner/repo
+with exactly one slash; each segment uses only ASCII letters, digits, dot, underscore, and hyphen.
+.TP
+.B CODEASSIST_VERBOSE
+If set, verbose messages may be printed (reserved for future commands).
+.TP
+.B NO_COLOR
+When non-empty, disables ANSI color in messages (see
+.BR https://no\-color.org/ ).
+.SH FILES
+Installed layout:
+.IR PREFIX /lib/codeassist/
+.RB (
+.B lib/
+with Python packages
+.B convert
+and
+.BR codeassist ,
+.BR share/VERSION ),
+.IR PREFIX /bin/codeassist
+symlink.
+.SH EXAMPLES
+Interactive session (prompts for paths and a format menu):
+.PP
+.nf
+codeassist convert array
+.fi
+Non-interactive: write
+.I out.csv
+next to
+.I data.json
+:
+.PP
+.nf
+codeassist convert array \-\-input ./data.json \-\-to\-format csv \-\-output out.csv
+.fi
+Force the input decoder when detection is wrong:
+.PP
+.nf
+codeassist convert array \-\-input ./data.csv \-\-from\-format csv \-\-to\-format json \-\-output out.json
+.fi
+.SH SEE ALSO
+Example converter inputs under
+.BR tests/fixtures/array\-convert/ .
+Python unit tests under
+.BR tests/python/
+.RI ( set
+.B PYTHONPATH
+to the checkout
+.B lib
+directory, or use
+.BR "bash tests/run-python\-tests.sh" ).
+Staged CLI integration tests under
+.BR tests/commands/ .
+Full suite:
+.BR "bash scripts/ci\-test.sh" .
+See the project README.

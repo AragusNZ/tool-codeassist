@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install CI tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y shellcheck dpkg-dev lintian python3-venv
+          python3 -m venv "${GITHUB_WORKSPACE}/.ci-venv"
+          "${GITHUB_WORKSPACE}/.ci-venv/bin/pip" install -q ruff
+          echo "${GITHUB_WORKSPACE}/.ci-venv/bin" >> "${GITHUB_PATH}"
+
+      - name: Lint (shell + Python)
+        run: bash scripts/lint.sh
+
+      - name: Project tests
+        run: bash scripts/ci-test.sh
+
+      - name: Version
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build tarball
+        run: |
+          git archive --format=tar.gz --prefix="codeassist-${{ steps.ver.outputs.version }}/" \
+            -o "codeassist-${{ steps.ver.outputs.version }}.tar.gz" HEAD
+
+      - name: Build .deb and lintian
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          bash scripts/build-deb.sh
+          lintian --fail-on warning "codeassist_${VERSION}_all.deb"
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="${{ steps.ver.outputs.version }}"
+          gh release create "v${ver}" \
+            "codeassist-${ver}.tar.gz" \
+            "codeassist_${ver}_all.deb" \
+            --repo "${{ github.repository }}" \
+            --verify-tag \
+            --title "codeassist ${ver}" \
+            --notes ""

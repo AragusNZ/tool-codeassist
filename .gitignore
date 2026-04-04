@@ -1,0 +1,6 @@
+/vendor/
+.ci-venv/
+.cursor/
+.vscode/
+codeassist_*_all.deb
+scaffold-inputs.local.env

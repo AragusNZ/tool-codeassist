@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Installed or checkout entry: resolves package root and runs the CLI (Python 3.10+)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Package root: parent of bin/ (contains share/, lib/).
+_BIN = Path(__file__).resolve()
+_PKG_ROOT = _BIN.parent.parent
+_LIB = _PKG_ROOT / "lib"
+if not (_LIB / "codeassist").is_dir():
+    print("codeassist: invalid layout: missing lib/codeassist", file=sys.stderr)
+    sys.exit(127)
+sys.path.insert(0, str(_LIB))
+
+from codeassist.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main(_PKG_ROOT, sys.argv[1:]))

@@ -1,0 +1,11 @@
+target-version = "py310"
+src = ["lib"]
+
+[lint]
+# Stdlib-first project; keep checks focused and fixable (line length matches existing tree).
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Path must precede imports so packages resolve from lib/.
+"bin/codeassist" = ["E402"]
