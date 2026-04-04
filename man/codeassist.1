@@ -37,7 +37,11 @@ Print usage and exit.
 .SH COMMANDS
 .TP
 .B convert array
-Interactive prompts for input file, target format, and output name. Bare output names are written next to the input file; absolute paths are used as given. Paths for
+Interactive prompts for input file, target format, optional TypeScript export name when the target is
+.BR typescript ,
+output file name, and optional data transforms (yes/no, then a list: on a TTY, arrow\-key radio\-style selection with Enter; otherwise a numbered list). Set
+.B CODEASSIST_SIMPLE_MENUS
+to force the numbered list. Repeat transforms until you decline. Bare output names are written next to the input file; absolute paths are used as given. Paths for
 .B \-\-input
 and
 .B \-\-output
@@ -104,6 +108,11 @@ or invalid API JSON is reported on stderr. See
 .B codeassist update \-\-help
 for details.
 .SH ENVIRONMENT
+.TP
+.B CODEASSIST_SIMPLE_MENUS
+If set to a non\-empty value (\fB1\fR, \fBy\fR, \fByes\fR, \fBtrue\fR, \fBon\fR), interactive
+.B "convert array"
+always uses numbered menus and typed indices instead of the full\-screen curses radio picker.
 .TP
 .B CODEASSIST_INSTALL_PREFIX
 Override
