@@ -19,7 +19,7 @@ def _read_version(pkg_root: Path) -> str:
 
 
 def main(pkg_root: Path, argv: list[str]) -> int:
-    if len(argv) == 1 and argv[0] in ("-V", "--version"):
+    if len(argv) == 1 and argv[0] in ("-v", "--version"):
         print(f"codeassist {_read_version(pkg_root)}")
         return 0
 

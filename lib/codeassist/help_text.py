@@ -18,7 +18,7 @@ def _hcd(cmd: str, desc: str, args: str = "") -> str:
 def format_main_help() -> str:
     lines = [
         "Usage:",
-        "   codeassist [-V | --version]",
+        "   codeassist [-v | --version]",
         "   codeassist [help | -h | --help]",
         "   codeassist <command> [-h | --help]",
         "   codeassist <command> [arguments]",

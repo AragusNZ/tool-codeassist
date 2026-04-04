@@ -20,7 +20,7 @@ prefix_smoke() {
 		cd "${TMP}/proj-${label}"
 		[[ "$(PATH="${dest}${prefix}/bin:${PATH}" codeassist help 2>&1)" == *codeassist* ]] || die "help (${label})"
 		[[ "$(PATH="${dest}${prefix}/bin:${PATH}" codeassist --version 2>&1)" == *"codeassist ${EXPECTED_VERSION}"* ]] || die "--version (${label})"
-		[[ "$(PATH="${dest}${prefix}/bin:${PATH}" codeassist -V 2>&1)" == *"codeassist ${EXPECTED_VERSION}"* ]] || die "-V (${label})"
+		[[ "$(PATH="${dest}${prefix}/bin:${PATH}" codeassist -v 2>&1)" == *"codeassist ${EXPECTED_VERSION}"* ]] || die "-v (${label})"
 	)
 }
 

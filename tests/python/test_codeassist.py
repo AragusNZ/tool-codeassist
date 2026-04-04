@@ -16,7 +16,7 @@ class TestCodeassistCli(unittest.TestCase):
     def test_version_flags(self) -> None:
         root = _repo_root()
         self.assertEqual(main(root, ["--version"]), 0)
-        self.assertEqual(main(root, ["-V"]), 0)
+        self.assertEqual(main(root, ["-v"]), 0)
 
     def test_help_exits_zero(self) -> None:
         root = _repo_root()
