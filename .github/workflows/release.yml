@@ -1,3 +1,4 @@
+# Tagged releases: tarball + codeassist_*_all.deb for GitHub Releases (same checks as CI first).
 name: Release
 
 on:

@@ -38,9 +38,10 @@ deb_version="${VERSION//[^a-zA-Z0-9.+~-]/}"
 	printf 'codeassist (%s) unstable; urgency=medium\n\n' "${deb_version}"
 	printf '  * Packaged release.\n\n'
 	printf ' -- AragusNZ <AragusNZ@users.noreply.github.com>  %s\n' "$(date -R)"
-} >"${WORKDIR}/changelog.Debian"
-gzip -9n -c "${WORKDIR}/changelog.Debian" >"${DOCDIR}/changelog.Debian.gz"
-chmod 644 "${DOCDIR}/changelog.Debian.gz"
+} >"${WORKDIR}/changelog"
+# Native package: doc file must be changelog.gz (not changelog.Debian.gz).
+gzip -9n -c "${WORKDIR}/changelog" >"${DOCDIR}/changelog.gz"
+chmod 644 "${DOCDIR}/changelog.gz"
 
 mkdir -p "${PKGROOT}/DEBIAN"
 
