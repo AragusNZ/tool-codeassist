@@ -4,3 +4,4 @@
 .vscode/
 codeassist_*_all.deb
 scaffold-inputs.local.env
+**/__pycache__/
