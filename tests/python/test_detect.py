@@ -9,6 +9,7 @@ from convert.detect import (
     FORMAT_CSV,
     FORMAT_JSON,
     FORMAT_PHP_SERIALIZE,
+    FORMAT_TYPESCRIPT,
     infer_format,
     read_input,
 )
@@ -45,6 +46,17 @@ class TestDetect(unittest.TestCase):
             self.assertEqual(infer_format(raw, text, ".txt"), FORMAT_PHP_SERIALIZE)
         finally:
             p.unlink(missing_ok=True)
+
+    def test_json_before_ruby_for_array_literal(self) -> None:
+        """Valid JSON is classified as json (Ruby parser is not tried first)."""
+        text = '[{"a": 1}]'
+        raw = text.encode("utf-8")
+        self.assertEqual(infer_format(raw, text, ".txt"), FORMAT_JSON)
+
+    def test_typescript_before_json_when_export_as_const(self) -> None:
+        text = "export const data = [1, 2] as const;\n"
+        raw = text.encode("utf-8")
+        self.assertEqual(infer_format(raw, text, ".ts"), FORMAT_TYPESCRIPT)
 
 
 if __name__ == "__main__":

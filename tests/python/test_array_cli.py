@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from convert.array_cli import main
+from convert.array_cli import main, resolve_output_path
 from convert.transforms import TRANSFORM_CHOICES, TRANSFORM_PARAM_BASES
 
 
@@ -54,6 +54,32 @@ class TestArrayCliHelp(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 2)
         combined = out.getvalue() + err.getvalue()
         self.assertIn("transform", combined.lower())
+
+    def test_rejects_dotdot_in_output_spec(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            td = Path(d)
+            inp = td / "in.json"
+            inp.write_text("[]", encoding="utf-8")
+            out = io.StringIO()
+            err = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = main(
+                    [
+                        "--input",
+                        str(inp),
+                        "--output",
+                        "../nope.json",
+                        "--to-format",
+                        "json",
+                    ],
+                )
+        self.assertEqual(rc, 1)
+        self.assertIn("..", err.getvalue())
+
+    def test_resolve_output_path_rejects_dotdot(self) -> None:
+        inp = Path("/tmp/in.json")
+        with self.assertRaises(SystemExit):
+            resolve_output_path(inp, "a/../out.json")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ codeassist convert array   # prompts: input file, format menu, output name
 codeassist convert array --input ./data.json --to-format csv --output out.csv
 ```
 
+`--input` and `--output` must not contain `..` path segments (rejected before read/write).
+
 Use **`--transform` / `-T`** (repeatable) to reshape parsed data before serialization. `codeassist convert array --help` lists every name in the epilog; full behavior is in [`man/codeassist.1`](man/codeassist.1).
 
 **Transforms (tabular data is usually a JSON array of row arrays):**
