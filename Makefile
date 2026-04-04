@@ -13,6 +13,8 @@ install:
 		install -d "$$_d"; \
 		install -m644 "$$_rel" "$(DESTDIR)$(PREFIX)/lib/codeassist/lib/$$_rel"; \
 	done
+	install -m644 lib/convert/py.typed "$(DESTDIR)$(PREFIX)/lib/codeassist/lib/convert/py.typed"
+	install -m644 lib/codeassist/py.typed "$(DESTDIR)$(PREFIX)/lib/codeassist/lib/codeassist/py.typed"
 	install -m644 share/VERSION $(DESTDIR)$(PREFIX)/lib/codeassist/share/VERSION
 	install -d $(DESTDIR)$(PREFIX)/share/man/man1
 	install -m644 man/codeassist.1 $(DESTDIR)$(PREFIX)/share/man/man1/codeassist.1

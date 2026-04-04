@@ -25,7 +25,9 @@ class TestInteractiveConvertArray(unittest.TestCase):
         self.assertEqual(rc, 130)
         self.assertIn("Cancelled", err.getvalue())
 
-    def test_interactive_typescript_export_and_skips_flag_when_default_name(self) -> None:
+    def test_interactive_typescript_export_and_skips_flag_when_default_name(
+        self,
+    ) -> None:
         captured: list[list[str]] = []
 
         def fake_main(argv: list[str]) -> int:
@@ -38,9 +40,12 @@ class TestInteractiveConvertArray(unittest.TestCase):
             in_path = f.name
         try:
             seq = [in_path, ts_num, "", "out.ts", "n"]
-            with patch("builtins.input", side_effect=seq), patch(
-                "convert.array_cli.main",
-                fake_main,
+            with (
+                patch("builtins.input", side_effect=seq),
+                patch(
+                    "convert.array_cli.main",
+                    fake_main,
+                ),
             ):
                 rc = run_convert_array([])
         finally:
@@ -59,7 +64,9 @@ class TestInteractiveConvertArray(unittest.TestCase):
 
         ts_num = str(OUTPUT_FORMATS.index("typescript") + 1)
         transpose_num = str(TRANSFORM_CHOICES.index("transpose") + 1)
-        remove_col_num = str(len(TRANSFORM_CHOICES) + TRANSFORM_PARAM_BASES.index("remove_column") + 1)
+        remove_col_num = str(
+            len(TRANSFORM_CHOICES) + TRANSFORM_PARAM_BASES.index("remove_column") + 1
+        )
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             f.write("[]")
             in_path = f.name
@@ -76,9 +83,12 @@ class TestInteractiveConvertArray(unittest.TestCase):
                 "0",
                 "n",
             ]
-            with patch("builtins.input", side_effect=seq), patch(
-                "convert.array_cli.main",
-                fake_main,
+            with (
+                patch("builtins.input", side_effect=seq),
+                patch(
+                    "convert.array_cli.main",
+                    fake_main,
+                ),
             ):
                 rc = run_convert_array([])
         finally:

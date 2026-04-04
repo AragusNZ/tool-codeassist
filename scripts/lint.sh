@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# codeassist: ShellCheck (scripts/, tests/*.sh) + Ruff (lib/, tests/python/, bin/codeassist).
+# codeassist: ShellCheck (scripts/, tests/*.sh) + Ruff check/format (lib/, tests/python/, bin/codeassist).
 # Same gates as .github/workflows/ci.yml. Optional: --tests (full ci-test.sh), --deb (build + lintian).
 # Usage: from repo root — bash scripts/lint.sh [--tests|-t] [--deb] [--all]
 #        Needs: shellcheck, ruff (PATH or .ci-venv/bin/ruff — PEP 668–safe setup in run_ruff).
@@ -48,6 +48,7 @@ run_ruff() {
 		return 127
 	fi
 	"${ruff_bin}" check lib tests/python bin/codeassist
+	"${ruff_bin}" format --check lib tests/python bin/codeassist
 }
 
 run_deb_lintian() {

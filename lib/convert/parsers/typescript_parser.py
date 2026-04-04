@@ -22,7 +22,9 @@ def parse(text: str, path: Path | None = None) -> object:
         raise ValueError("empty typescript input")
     m = _TS_PREFIX.match(t)
     if not m:
-        raise ValueError("expected export const <name> = … or export default … (JSON value)")
+        raise ValueError(
+            "expected export const <name> = … or export default … (JSON value)"
+        )
     rest = t[m.end() :].strip()
     rest = rest.removesuffix(";").strip()
     while rest.endswith(";"):

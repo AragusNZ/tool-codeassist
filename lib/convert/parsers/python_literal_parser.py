@@ -16,6 +16,5 @@ def parse(text: str, path: Path | None = None) -> object:
         return ast.literal_eval(t)
     except (SyntaxError, ValueError) as e:
         raise ValueError(
-            "invalid python literal (expect dict/list with string keys only): "
-            f"{e}"
+            f"invalid python literal (expect dict/list with string keys only): {e}"
         ) from e

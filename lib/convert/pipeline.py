@@ -36,7 +36,9 @@ def convert_file(
     if src_fmt not in PARSERS:
         raise ValueError(f"unknown input format: {src_fmt}")
     if to_format not in SERIALIZERS:
-        raise ValueError(f"unknown output format: {to_format}; choose one of {OUTPUT_FORMATS}")
+        raise ValueError(
+            f"unknown output format: {to_format}; choose one of {OUTPUT_FORMATS}"
+        )
 
     parsed = PARSERS[src_fmt](text, input_path)
     if transforms:

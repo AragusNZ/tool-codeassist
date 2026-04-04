@@ -37,6 +37,10 @@ def format_main_help() -> str:
             "[-y|--yes]",
         ),
         "",
-        _hcd("help", "Print this usage summary.", "codeassist -h | codeassist --help | codeassist help"),
+        _hcd(
+            "help",
+            "Print this usage summary.",
+            "codeassist -h | codeassist --help | codeassist help",
+        ),
     ]
     return "\n".join(lines)

@@ -24,7 +24,9 @@ def _parse_scalar(s: str) -> object:
         return True
     if t == "false":
         return False
-    if (t.startswith('"') and t.endswith('"')) or (t.startswith("'") and t.endswith("'")):
+    if (t.startswith('"') and t.endswith('"')) or (
+        t.startswith("'") and t.endswith("'")
+    ):
         return json.loads(t)
     try:
         if "." in t or "e" in t.lower():
@@ -86,7 +88,9 @@ class _Doc:
             if ind < min_indent:
                 return d
             if ind != min_indent:
-                raise YamlSubsetParseError(f"mapping expects indent {min_indent}, got {ind}")
+                raise YamlSubsetParseError(
+                    f"mapping expects indent {min_indent}, got {ind}"
+                )
             raw = self.lines[self.i][ind:]
             if _is_doc_end_line(raw.strip()):
                 self.i += 1
@@ -133,7 +137,9 @@ class _Doc:
             if ind < min_indent:
                 return items
             if ind != min_indent:
-                raise YamlSubsetParseError(f"sequence expects indent {min_indent}, got {ind}")
+                raise YamlSubsetParseError(
+                    f"sequence expects indent {min_indent}, got {ind}"
+                )
             raw = self.lines[self.i][ind:]
             if not raw.startswith("-"):
                 if _is_doc_end_line(raw.strip()):
@@ -163,7 +169,9 @@ class _Doc:
                 v0 = rest[colon + 1 :].strip()
                 merge_indent = ind + 2
                 if v0 != "":
-                    item: dict[str, object] = {_parse_mapping_key(k0): _parse_scalar(v0)}
+                    item: dict[str, object] = {
+                        _parse_mapping_key(k0): _parse_scalar(v0)
+                    }
                     while self.peek_indent() == merge_indent:
                         l2 = self.lines[self.i]
                         ind2 = _line_indent(l2)
@@ -188,7 +196,9 @@ class _Doc:
                             if ci2 is None or ci2 <= ind2:
                                 item[k2] = None
                             else:
-                                n2 = self.lines[self.i][_line_indent(self.lines[self.i]) :]
+                                n2 = self.lines[self.i][
+                                    _line_indent(self.lines[self.i]) :
+                                ]
                                 if n2.startswith("-"):
                                     item[k2] = self.parse_block_sequence(ci2)
                                 elif ":" in n2:

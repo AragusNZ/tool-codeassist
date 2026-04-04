@@ -38,7 +38,9 @@ def _emit(val: object, indent: int) -> str:
         for k, v in val.items():
             if not isinstance(k, str):
                 raise ValueError("php_export requires string keys")
-            lines.append(pad + "  " + _esc_single(k) + " => " + _emit(v, indent + 1) + ",")
+            lines.append(
+                pad + "  " + _esc_single(k) + " => " + _emit(v, indent + 1) + ","
+            )
         lines.append(pad + ")")
         return "\n".join(lines)
     raise TypeError(f"unsupported type {type(val).__name__}")

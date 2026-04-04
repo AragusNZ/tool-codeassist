@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import json
+from convert.serializers.json_serializer import serialize
 
-
-def serialize(data: object) -> str:
-    # JSON is a subset of JS for data; document in man page.
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+__all__ = ["serialize"]

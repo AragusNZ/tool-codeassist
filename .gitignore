@@ -1,4 +1,3 @@
-/vendor/
 .ci-venv/
 .cursor/
 .vscode/

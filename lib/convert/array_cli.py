@@ -128,7 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
-    print(f"Detected input format: {src}" if not args.from_format else f"Input format: {src}")
+    print(
+        f"Detected input format: {src}"
+        if not args.from_format
+        else f"Input format: {src}"
+    )
     print(f"Wrote {out_path} ({dst})")
     return 0
 

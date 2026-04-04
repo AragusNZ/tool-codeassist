@@ -19,7 +19,9 @@ from convert.php_serialize_codec import dumps
 
 class TestDetect(unittest.TestCase):
     def test_json_file(self) -> None:
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", delete=False, encoding="utf-8"
+        ) as f:
             json.dump({"x": 1}, f)
             p = Path(f.name)
         try:
@@ -29,7 +31,9 @@ class TestDetect(unittest.TestCase):
             p.unlink(missing_ok=True)
 
     def test_csv_file(self) -> None:
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False, encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".csv", delete=False, encoding="utf-8"
+        ) as f:
             f.write("a,b\n1,2\n")
             p = Path(f.name)
         try:
@@ -60,7 +64,7 @@ class TestDetect(unittest.TestCase):
         self.assertEqual(infer_format(raw, text, ".ts"), FORMAT_TYPESCRIPT)
 
     def test_typescript_export_default_without_as_const(self) -> None:
-        text = "export default {\"k\": null};\n"
+        text = 'export default {"k": null};\n'
         raw = text.encode("utf-8")
         self.assertEqual(infer_format(raw, text, ".ts"), FORMAT_TYPESCRIPT)
 

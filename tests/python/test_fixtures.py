@@ -66,7 +66,9 @@ class TestArrayConvertFixtures(unittest.TestCase):
         self.assertEqual(y, {"foo": 1, "bar": "two"})
         rows = csv_parser.parse((_FIX / "bom.csv").read_text(encoding="utf-8"))
         self.assertEqual(rows, [{"a": "1", "b": "2"}])
-        php = php_export_parser.parse((_FIX / "seed_double.php").read_text(encoding="utf-8"))
+        php = php_export_parser.parse(
+            (_FIX / "seed_double.php").read_text(encoding="utf-8")
+        )
         self.assertEqual(php, {"a": 1, "b": "y"})
         rb = ruby_parser.parse((_FIX / "symbols.ruby").read_text(encoding="utf-8"))
         self.assertEqual(rb, {"code": "x", "y": 1, "z": "q"})

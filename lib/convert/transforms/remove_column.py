@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import cast
 
-from .helpers import classify_uniform_row_shape, resolve_dict_column_key, require_list_of_lists
+from .helpers import (
+    classify_uniform_row_shape,
+    require_list_of_lists,
+    resolve_dict_column_key,
+)
 
 
 def remove_column(data: object, arg: str) -> object:

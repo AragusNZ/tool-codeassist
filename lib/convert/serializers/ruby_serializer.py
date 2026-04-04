@@ -4,7 +4,14 @@ from __future__ import annotations
 
 
 def _esc_double(s: str) -> str:
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r") + '"'
+    return (
+        '"'
+        + s.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        + '"'
+    )
 
 
 def _emit(val: object, indent: int) -> str:
@@ -38,7 +45,9 @@ def _emit(val: object, indent: int) -> str:
         for k, v in val.items():
             if not isinstance(k, str):
                 raise ValueError("ruby literal export requires string keys")
-            lines.append(pad + "  " + _esc_double(k) + " => " + _emit(v, indent + 1) + ",")
+            lines.append(
+                pad + "  " + _esc_double(k) + " => " + _emit(v, indent + 1) + ","
+            )
         lines.append(pad + "}")
         return "\n".join(lines)
     raise TypeError(f"unsupported type {type(val).__name__}")

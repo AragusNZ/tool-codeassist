@@ -65,9 +65,14 @@ def _emit_scalar(val: object, base_indent: int) -> str:
 
 
 def _is_scalar(val: object) -> bool:
-    return val is None or val is True or val is False or (
-        isinstance(val, int) and not isinstance(val, bool)
-    ) or isinstance(val, float) or isinstance(val, str)
+    return (
+        val is None
+        or val is True
+        or val is False
+        or (isinstance(val, int) and not isinstance(val, bool))
+        or isinstance(val, float)
+        or isinstance(val, str)
+    )
 
 
 def _mapping_key(k: str) -> str:
@@ -114,7 +119,9 @@ def _emit(val: object, indent: int) -> str:
                     (k0, v0), *rest = list(item.items())
                     k0s = _mapping_key(k0)
                     if _is_scalar(v0):
-                        lines.append(pad + "- " + k0s + ": " + _emit_scalar(v0, indent + 2))
+                        lines.append(
+                            pad + "- " + k0s + ": " + _emit_scalar(v0, indent + 2)
+                        )
                     else:
                         lines.append(pad + "- " + k0s + ":")
                         for nl in _emit_nested_lines(v0, indent + 2).split("\n"):
@@ -123,7 +130,9 @@ def _emit(val: object, indent: int) -> str:
                     for k2, v2 in rest:
                         ks2 = _mapping_key(k2)
                         if _is_scalar(v2):
-                            lines.append(pad + "  " + ks2 + ": " + _emit_scalar(v2, indent + 2))
+                            lines.append(
+                                pad + "  " + ks2 + ": " + _emit_scalar(v2, indent + 2)
+                            )
                         else:
                             lines.append(pad + "  " + ks2 + ":")
                             for nl in _emit_nested_lines(v2, indent + 3).split("\n"):

@@ -48,7 +48,7 @@ class _Scanner:
     def read_string(self) -> str:
         self.skip_ws()
         if self.i >= self.n or self.s[self.i] != '"':
-            raise RubyParseError('expected double-quoted string')
+            raise RubyParseError("expected double-quoted string")
         self.i += 1
         out: list[str] = []
         while self.i < self.n:
@@ -186,7 +186,9 @@ def _parse_value(sc: _Scanner) -> object:
         if sc.peek() == "[":
             return _parse_list(sc)
         return _parse_hash(sc)
-    if sc.peek().isdigit() or (sc.peek() in "+-" and sc.i + 1 < sc.n and sc.s[sc.i + 1].isdigit()):
+    if sc.peek().isdigit() or (
+        sc.peek() in "+-" and sc.i + 1 < sc.n and sc.s[sc.i + 1].isdigit()
+    ):
         return sc.read_number()
     raise RubyParseError(f"unexpected at {sc.i}: {rest[:30]!r}")
 

@@ -15,7 +15,7 @@ from convert.serializers.typescript_serializer import serialize as serialize_typ
 
 class TestPythonSerializer(unittest.TestCase):
     def test_round_trip_literal_eval(self) -> None:
-        data = {"ok": True, "n": None, "items": [1, "a\"b"], "x": 3.5}
+        data = {"ok": True, "n": None, "items": [1, 'a"b'], "x": 3.5}
         text = python_serializer.serialize(data)
         back = ast.literal_eval(text)
         self.assertEqual(back, data)
@@ -118,7 +118,7 @@ class TestBidirectionalRoundTrip(unittest.TestCase):
     def test_json_and_javascript_bom(self) -> None:
         from convert.parsers import javascript_parser, json_parser
 
-        blob = "\ufeff{\"a\": 1}\n"
+        blob = '\ufeff{"a": 1}\n'
         self.assertEqual(json_parser.parse(blob), {"a": 1})
         self.assertEqual(javascript_parser.parse(blob), {"a": 1})
 
@@ -138,7 +138,7 @@ return [ "x" => "a\\nb", 'y' => 1 ];
         from convert.parsers import ruby_parser
 
         self.assertEqual(
-            ruby_parser.parse('{ :a => 1, "b" => \'x\' }'),
+            ruby_parser.parse("{ :a => 1, \"b\" => 'x' }"),
             {"a": 1, "b": "x"},
         )
         self.assertEqual(

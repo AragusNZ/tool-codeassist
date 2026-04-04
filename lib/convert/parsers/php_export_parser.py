@@ -174,7 +174,9 @@ def _parse_value(sc: _Scanner) -> object:
         return sc.read_string()
     if sc.peek() == '"':
         return sc.read_double_quoted_string()
-    if sc.peek().isdigit() or (sc.peek() in "+-" and sc.i + 1 < sc.n and sc.s[sc.i + 1].isdigit()):
+    if sc.peek().isdigit() or (
+        sc.peek() in "+-" and sc.i + 1 < sc.n and sc.s[sc.i + 1].isdigit()
+    ):
         return sc.read_number()
     raise PhpExportParseError(f"unexpected at {sc.i}: {rest[:30]!r}")
 
@@ -193,7 +195,9 @@ def _parse_list_after_open(sc: _Scanner, close: str) -> list[object]:
         return out
 
 
-def _parse_dict_after_first_key(sc: _Scanner, first_key: str, close: str) -> dict[str, object]:
+def _parse_dict_after_first_key(
+    sc: _Scanner, first_key: str, close: str
+) -> dict[str, object]:
     out: dict[str, object] = {first_key: _parse_value(sc)}
     while True:
         sc.skip_ws()

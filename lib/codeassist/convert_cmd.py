@@ -75,22 +75,19 @@ def _prompt_typescript_export_name() -> str | None:
             return raw
         print(
             f"{RED}Invalid name: must match a TypeScript identifier "
-            r"([A-Za-z_$][\w$]*)." f"{NC}",
+            r"([A-Za-z_$][\w$]*)."
+            f"{NC}",
             file=sys.stderr,
         )
 
 
 def _param_transform_arg_prompt(base: str) -> str:
     if base == "remove_column":
-        return (
-            "Column: 0-based N for table rows, or N / field name for object rows (e.g. 1 or name): "
-        )
+        return "Column: 0-based N for table rows, or N / field name for object rows (e.g. 1 or name): "
     if base == "remove_row":
         return "Row index (0-based N): "
     if base == "remove_rows_where":
-        return (
-            "Column and value as COL=value (COL = 0-based index or field name for object rows): "
-        )
+        return "Column and value as COL=value (COL = 0-based index or field name for object rows): "
     return f"Argument for {base}: "
 
 
@@ -100,10 +97,7 @@ def _prompt_one_transform(
     param_bases: tuple[str, ...],
 ) -> str | None:
     names: list[str] = list(zero_arg) + list(param_bases)
-    labels = [
-        n + (" (requires argument)" if n in param_bases else "")
-        for n in names
-    ]
+    labels = [n + (" (requires argument)" if n in param_bases else "") for n in names]
     idx = _pick_numbered(
         labels,
         title="Transforms (order is applied left to right):",
@@ -149,7 +143,10 @@ def _interactive_collect_transforms() -> list[str]:
 
 
 def _interactive_convert_array() -> int:
-    print(f"{BOLD}Convert array{NC} — input format is detected automatically.", file=sys.stderr)
+    print(
+        f"{BOLD}Convert array{NC} — input format is detected automatically.",
+        file=sys.stderr,
+    )
     print(file=sys.stderr)
 
     try:

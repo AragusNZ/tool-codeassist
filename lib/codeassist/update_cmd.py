@@ -117,7 +117,10 @@ def run_update(pkg_root: Path, argv: list[str]) -> int:
             http_code = (r.stdout or "").strip() or "000"
             if http_code != "200":
                 if http_code == "404":
-                    print(f"{RED}codeassist update: no GitHub releases yet (404).{NC}", file=sys.stderr)
+                    print(
+                        f"{RED}codeassist update: no GitHub releases yet (404).{NC}",
+                        file=sys.stderr,
+                    )
                 else:
                     print(
                         f"{RED}codeassist update: could not fetch {api_url} (HTTP {http_code}).{NC}",
@@ -129,7 +132,10 @@ def run_update(pkg_root: Path, argv: list[str]) -> int:
                 code, body = _fetch_latest_release(api_url)
                 if code != 200:
                     if code == 404:
-                        print(f"{RED}codeassist update: no GitHub releases yet (404).{NC}", file=sys.stderr)
+                        print(
+                            f"{RED}codeassist update: no GitHub releases yet (404).{NC}",
+                            file=sys.stderr,
+                        )
                     else:
                         print(
                             f"{RED}codeassist update: could not fetch {api_url} (HTTP {code}).{NC}",
@@ -138,17 +144,26 @@ def run_update(pkg_root: Path, argv: list[str]) -> int:
                     return 1
                 tmp_json.write_bytes(body)
             except (OSError, urllib.error.URLError, urllib.error.HTTPError):
-                print(f"{RED}codeassist update: could not fetch {api_url}{NC}", file=sys.stderr)
+                print(
+                    f"{RED}codeassist update: could not fetch {api_url}{NC}",
+                    file=sys.stderr,
+                )
                 return 1
 
         try:
             data = json.loads(tmp_json.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
-            print(f"{RED}codeassist update: invalid JSON from {api_url}.{NC}", file=sys.stderr)
+            print(
+                f"{RED}codeassist update: invalid JSON from {api_url}.{NC}",
+                file=sys.stderr,
+            )
             return 1
         tag_raw = data.get("tag_name") or ""
         if not tag_raw or tag_raw == "null":
-            print(f"{RED}codeassist update: unexpected API response (no tag).{NC}", file=sys.stderr)
+            print(
+                f"{RED}codeassist update: unexpected API response (no tag).{NC}",
+                file=sys.stderr,
+            )
             return 1
 
         latest = tag_raw[1:] if tag_raw.startswith("v") else tag_raw
@@ -242,7 +257,10 @@ def run_update(pkg_root: Path, argv: list[str]) -> int:
             return 0
 
         if not deb_url:
-            print(f"{RED}No .deb on this release; cannot install automatically.{NC}", file=sys.stderr)
+            print(
+                f"{RED}No .deb on this release; cannot install automatically.{NC}",
+                file=sys.stderr,
+            )
             return 1
 
         deb_file = Path(

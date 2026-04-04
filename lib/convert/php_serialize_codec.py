@@ -56,7 +56,9 @@ def _read_string(data: bytes, pos: int, limits: ParseLimits) -> tuple[str, int]:
         raise PhpSerializeError("string is not valid UTF-8") from exc
 
 
-def _read_value(data: bytes, pos: int, depth: int, limits: ParseLimits) -> tuple[Any, int]:
+def _read_value(
+    data: bytes, pos: int, depth: int, limits: ParseLimits
+) -> tuple[Any, int]:
     if depth > limits.max_nesting_depth:
         raise PhpSerializeError("nesting too deep")
     if pos >= len(data):
@@ -159,7 +161,7 @@ def _dumps_bytes(obj: Any) -> bytes:
         return f"d:{s};".encode("ascii")
     if isinstance(obj, str):
         body = obj.encode("utf-8")
-        return b"s:%d:\"" % len(body) + body + b'";'
+        return b's:%d:"' % len(body) + body + b'";'
     if isinstance(obj, list):
         parts = []
         for i, v in enumerate(obj):
@@ -171,7 +173,9 @@ def _dumps_bytes(obj: Any) -> bytes:
         parts = []
         for k, v in obj.items():
             if not isinstance(k, str):
-                raise PhpSerializeError("dict keys must be str for PHP serialize export")
+                raise PhpSerializeError(
+                    "dict keys must be str for PHP serialize export"
+                )
             parts.append(_dumps_bytes(k))
             parts.append(_dumps_bytes(v))
         inner = b"".join(parts)

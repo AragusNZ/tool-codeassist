@@ -54,7 +54,9 @@ class TestUpdateRepoSlug(unittest.TestCase):
     def test_invalid_env_slug_returns_one(self) -> None:
         root = Path("/nonexistent/pkg")
         err = io.StringIO()
-        with patch.dict(os.environ, {"CODEASSIST_UPDATE_REPO_SLUG": "not-a-valid/slug/extra"}):
+        with patch.dict(
+            os.environ, {"CODEASSIST_UPDATE_REPO_SLUG": "not-a-valid/slug/extra"}
+        ):
             with redirect_stderr(err):
                 rc = run_update(root, [])
         self.assertEqual(rc, 1)
@@ -157,7 +159,9 @@ class TestUpdateFetch(unittest.TestCase):
                     "urlopen",
                     return_value=_FakeUrlResp(200, body),
                 ):
-                    with patch.object(update_cmd.subprocess, "run", side_effect=run_side_effect):
+                    with patch.object(
+                        update_cmd.subprocess, "run", side_effect=run_side_effect
+                    ):
                         with redirect_stderr(err):
                             rc = run_update(root, [])
                 self.assertEqual(rc, 0)
