@@ -22,14 +22,14 @@ def format_main_help() -> str:
         "   codeassist [help | -h | --help]",
         "   codeassist <command> [-h | --help]",
         "   codeassist <command> [arguments]",
-        "   codeassist convert <name>   # e.g. array — data format conversion",
+        "   codeassist convert array   # data format conversion",
         "",
         "Code Assistant for tackling menial coding tasks — extend subcommands in lib/codeassist/.",
         "",
         _hcd(
             "convert array",
-            "Convert JSON/CSV/PHP-serialize data to another format (interactive or flags)",
-            "see codeassist convert array --help",
+            "Convert structured data between matching input/output formats (interactive or flags)",
+            "see codeassist convert array --help; optional -T/--transform (man codeassist)",
         ),
         _hcd(
             "update",

@@ -39,11 +39,55 @@ Print usage and exit.
 .B convert array
 Interactive prompts for input file, target format, and output name. Bare output names are written next to the input file; absolute paths are used as given. For flags and non-interactive use, run
 .BR "codeassist convert array \-\-help" .
-Input is detected as JSON, CSV, or PHP
-.B serialize
-data; arbitrary PHP source is not supported. Output formats:
-.BR json ", " csv ", " javascript " (JSON data, valid in modern JS), " php_serialize ", and " php_export .
-PHP serialize input is parsed with size and nesting limits to contain hostile payloads.
+Input and output use the same format names; each output format has a corresponding parser so data can be converted both ways within the supported subsets. Detection order favors TypeScript (\fBexport\fR ... \fBas const\fR), PHP export (\fB<?php\fR / \fBreturn array\fR), JSON, PHP \fBserialize\fR, Ruby literals, Python literals (dict/list with string keys only), CSV, then YAML subset (\fB.yaml\fR/\fB.yml\fR, block style, or simple \fBkey: value\fR lines). Valid JSON is classified as
+.B json
+, not
+.BR javascript ;
+use
+.B \-\-from\-format javascript
+if you need that label. Formats:
+.BR json ", " csv ", " javascript ", " python ", " ruby ", " yaml ", " typescript ", " php_serialize ", and " php_export .
+For \fBtypescript\fR,
+.B \-\-ts\-export\-name
+sets the exported identifier (default
+.BR data ).
+.B \-\-transform
+.RI ( \-T )
+may be repeated; transforms run on the parsed value in order before serialization.
+Available names:
+.BR dedupe_rows ,
+.BR dicts_to_rows ,
+.BR drop_empty_columns ,
+.BR drop_empty_rows ,
+.BR first_column_keys ,
+.BR first_row_keys ,
+.BR pad_rows ,
+.BR reverse_rows ,
+.BR transpose ,
+.BR trim_cells .
+Parameterized forms (0-based indices; repeat
+.B \-\-transform
+for order):
+.B remove_column:N
+drops column
+.I N
+from each row;
+.B remove_row:N
+drops row
+.IR N ;
+.B remove_rows_where:N=VALUE
+drops rows where column
+.I N
+matches
+.I VALUE
+(stripped string comparison).
+Most transforms expect a list of row lists;
+.B dicts_to_rows
+expects a list of objects with string keys (header row is sorted keys).
+.B transpose
+pads ragged rows on the right with empty strings.
+.B \-\-from\-format
+accepts any of the format names above. PHP serialize input is parsed with size and nesting limits to contain hostile payloads.
 .TP
 .B update
 .RI [ \-y | \-\-yes ]
@@ -108,6 +152,16 @@ Force the input decoder when detection is wrong:
 .PP
 .nf
 codeassist convert array \-\-input ./data.csv \-\-from\-format csv \-\-to\-format json \-\-output out.json
+.fi
+JSON matrix to nested object (first column becomes top-level keys):
+.PP
+.nf
+codeassist convert array \-\-input ./grid.json \-\-to\-format json \-\-output out.json \-\-transform first_column_keys
+.fi
+Drop column 0 then rows where column 1 is the string \fBskip\fR:
+.PP
+.nf
+codeassist convert array \-\-input ./t.json \-\-to\-format json \-\-output out.json \-\-transform remove_column:0 \-\-transform remove_rows_where:1=skip
 .fi
 .SH SEE ALSO
 Example converter inputs under

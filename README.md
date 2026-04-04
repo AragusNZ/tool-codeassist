@@ -14,12 +14,35 @@ Set **`NO_COLOR`** to any non-empty value to disable ANSI colors in CLI output (
 
 ## Convert array
 
-Convert structured data between **JSON**, **CSV**, **JavaScript** (JSON subset), **PHP serialize**, and **PHP export** (`<?php return array (...);` style). Input format is detected automatically; arbitrary PHP source (`array()`, `var_export`) is not accepted as input—only PHP `serialize()`-compatible payloads.
+Convert structured data between the same set of **input** and **output** types: **JSON**, **CSV**, **JavaScript** (JSON subset), **Python** literals (`ast.literal_eval`, dict/list with string keys only), **Ruby** literals (our hash/array syntax), **YAML** subset (scalars, lists, mappings—no anchors, tags, or dates), **TypeScript** (`export const … = … as const`), **PHP serialize**, and **PHP export** (`<?php return array (...);` style produced by this tool). Each format has a matching parser and serializer so round-trips work for supported data. Detection infers the format when possible (valid JSON is detected as `json`, not `javascript`). Arbitrary PHP source outside the supported export subset is not accepted.
 
 ```bash
 codeassist convert array   # prompts: input file, format menu, output name
 codeassist convert array --input ./data.json --to-format csv --output out.csv
 ```
+
+Use **`--transform` / `-T`** (repeatable) to reshape parsed data before serialization. `codeassist convert array --help` lists every name in the epilog; full behavior is in [`man/codeassist.1`](man/codeassist.1).
+
+**Transforms (tabular data is usually a JSON array of row arrays):**
+
+| Name | Role |
+| ---- | ---- |
+| `dedupe_rows` | Drop duplicate rows (stable). |
+| `dicts_to_rows` | List of objects → header row + rows (sorted keys; string keys only). |
+| `drop_empty_columns` | Remove columns empty on every row. |
+| `drop_empty_rows` | Remove rows whose cells are all blank (after strip for strings). |
+| `first_column_keys` | Header row + key column → nested object. |
+| `first_row_keys` | Header row → list of objects. |
+| `pad_rows` | Pad ragged rows with `""` to a common width. |
+| `reverse_rows` | Reverse row order. |
+| `transpose` | Swap rows and columns (ragged rows padded with `""`). |
+| `trim_cells` | Strip string cells. |
+
+**Parameterized** (single `-T` argument each; **0-based** column/row index `N`):
+
+- `remove_column:N` — drop column `N` from every row.
+- `remove_row:N` — drop the row at index `N`.
+- `remove_rows_where:N=VALUE` — drop rows where column `N` exists and `str(cell).strip()` equals `VALUE.strip()`.
 
 Python packages (flat under [`lib/`](lib/)):
 
@@ -28,14 +51,14 @@ Python packages (flat under [`lib/`](lib/)):
 
 From a git checkout, with `PYTHONPATH=lib`: `python3 -m convert.array_cli --help` or `python3 -m codeassist --help`. Installed layout sets path via `bin/codeassist`.
 
-**Output formats:** `json`, `csv`, `javascript`, `php_serialize`, `php_export`.
+**Output formats:** `json`, `csv`, `javascript`, `php_serialize`, `php_export`, `python`, `ruby`, `yaml`, `typescript`. For `typescript`, use `--ts-export-name NAME` to set the exported identifier (default `data`).
 
 ## Tests
 
 | Layer | What it covers | How to run |
 | ----- | -------------- | ---------- |
 | **Command / integration** | Staged `make install`, real `codeassist` on `PATH`, man page smoke | [`tests/run-command-tests.sh`](tests/run-command-tests.sh) (via `ci-test.sh`) |
-| **Python unit** | `convert` pipeline/detect/PHP serialize (bounded parse limits), fixtures, and `codeassist` dispatch; mocked `update` API paths | [`tests/run-python-tests.sh`](tests/run-python-tests.sh); needs `PYTHONPATH=lib` (set automatically) |
+| **Python unit** | `convert` pipeline/detect/transforms/`array_cli` help, PHP serialize (bounded parse limits), fixtures, and `codeassist` dispatch; mocked `update` API paths | [`tests/run-python-tests.sh`](tests/run-python-tests.sh); needs `PYTHONPATH=lib` (set automatically) |
 | **Shell library** (optional) | Any future `tests/lib/*.sh` snippets | [`tests/run-lib-tests.sh`](tests/run-lib-tests.sh); skipped if the directory has no `*.sh` files |
 
 - Full suite from repo root: `bash scripts/ci-test.sh` [--quiet|-q]

@@ -9,7 +9,7 @@ from codeassist.term import BOLD, NC, RED
 
 CONVERT_USAGE = """Usage: codeassist convert array [--help | options]
        codeassist convert array   # interactive prompts
-See: codeassist convert array --help
+See: codeassist convert array --help (optional -T/--transform; man codeassist)
 """
 
 
@@ -46,7 +46,9 @@ def _interactive_convert_array() -> int:
 
     in_abs = in_path.resolve()
 
-    options = ("json", "csv", "javascript", "php_serialize", "php_export")
+    from convert.serializers import OUTPUT_FORMATS
+
+    options = OUTPUT_FORMATS
     print(file=sys.stderr)
     print("Convert to:", file=sys.stderr)
     for i, name in enumerate(options, start=1):

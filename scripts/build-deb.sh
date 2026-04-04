@@ -55,7 +55,8 @@ Homepage: https://github.com/AragusNZ/tool-codeassist
 Depends: git, python3 (>= 3.10)
 Description: Code Assistant for tackling menial coding tasks
  Command-line help, convert array (JSON, CSV, JavaScript, PHP serialize,
- PHP export), update (git-based GitHub release check), and --version.
+ PHP export, optional row/column transforms), update (git-based GitHub
+ release check), and --version.
  Python 3.10+; packages live under /usr/lib/codeassist/lib/ (codeassist,
  convert).
 EOF

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import csv
 import io
 import json
@@ -9,12 +10,17 @@ from pathlib import Path
 from typing import Final
 
 from convert.php_serialize_codec import PhpSerializeError, loads_bytes
-
-FORMAT_JSON: Final = "json"
-FORMAT_CSV: Final = "csv"
-FORMAT_PHP_SERIALIZE: Final = "php_serialize"
-
-ALL_INPUT_FORMATS: Final[tuple[str, ...]] = (FORMAT_JSON, FORMAT_CSV, FORMAT_PHP_SERIALIZE)
+from convert.serializers import (
+    FORMAT_CSV,
+    FORMAT_JSON,
+    FORMAT_PHP_EXPORT,
+    FORMAT_PHP_SERIALIZE,
+    FORMAT_PYTHON,
+    FORMAT_RUBY,
+    FORMAT_TYPESCRIPT,
+    FORMAT_YAML,
+    OUTPUT_FORMATS,
+)
 
 
 def read_input(path: Path) -> tuple[bytes, str]:
@@ -77,32 +83,134 @@ def _try_php_serialize(raw: bytes) -> bool:
         return False
 
 
+def _try_typescript(text: str) -> bool:
+    if "export" not in text or "as const" not in text:
+        return False
+    from convert.parsers import typescript_parser
+
+    try:
+        typescript_parser.parse(text)
+        return True
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return False
+
+
+def _try_php_export(text: str) -> bool:
+    low = text.lower()
+    if "array" not in text:
+        return False
+    if "<?php" not in low and "return" not in low:
+        return False
+    from convert.parsers import php_export_parser
+
+    try:
+        php_export_parser.parse(text)
+        return True
+    except ValueError:
+        return False
+
+
+def _canonical_tree_ok(val: object) -> bool:
+    if val is None or isinstance(val, (bool, int, float, str)):
+        return True
+    if isinstance(val, list):
+        return all(_canonical_tree_ok(x) for x in val)
+    if isinstance(val, dict):
+        return all(isinstance(k, str) and _canonical_tree_ok(v) for k, v in val.items())
+    return False
+
+
+def _try_python_literal(text: str) -> bool:
+    t = text.strip("\ufeff").strip()
+    if not t:
+        return False
+    try:
+        v = ast.literal_eval(t)
+    except (ValueError, SyntaxError):
+        return False
+    return _canonical_tree_ok(v)
+
+
+def _try_ruby(text: str) -> bool:
+    t = text.strip("\ufeff").strip()
+    if not t or t[0] not in "[{":
+        return False
+    if _try_json(text):
+        return False
+    from convert.parsers import ruby_parser
+
+    try:
+        ruby_parser.parse(text)
+        return True
+    except ValueError:
+        return False
+
+
+def _try_yaml_subset(text: str, suffix: str) -> bool:
+    t = text.strip("\ufeff").strip()
+    if not t:
+        return False
+    if _try_json(text):
+        return False
+    from convert.parsers import yaml_subset_parser
+
+    if suffix in (".yaml", ".yml"):
+        try:
+            yaml_subset_parser.parse(text)
+            return True
+        except ValueError:
+            return False
+    if "|\n" in t or "|-\n" in t or t.strip().startswith("---"):
+        try:
+            yaml_subset_parser.parse(text)
+            return True
+        except ValueError:
+            return False
+    if "\n" in t and not _try_csv(text):
+        first = next((ln for ln in t.splitlines() if ln.strip()), "")
+        if first.lstrip().startswith("-") or (
+            ":" in first and not first.lstrip().startswith(("{", "["))
+        ):
+            try:
+                yaml_subset_parser.parse(text)
+                return True
+            except ValueError:
+                return False
+    if "\n" not in t and ":" in t and not _try_csv(text):
+        try:
+            yaml_subset_parser.parse(text)
+            return True
+        except ValueError:
+            return False
+    return False
+
+
+ALL_INPUT_FORMATS: Final[tuple[str, ...]] = OUTPUT_FORMATS
+
+
 def infer_format(raw: bytes, text: str, suffix: str) -> str:
     """Classify content; ``suffix`` should be ``path.suffix.lower()``."""
-    t = text.strip("\ufeff").strip()
-
-    if _try_json(t):
+    if _try_typescript(text):
+        return FORMAT_TYPESCRIPT
+    if _try_php_export(text):
+        return FORMAT_PHP_EXPORT
+    if _try_json(text):
         return FORMAT_JSON
     if _try_php_serialize(raw.strip()):
         return FORMAT_PHP_SERIALIZE
-    if _try_csv(t):
+    if _try_ruby(text):
+        return FORMAT_RUBY
+    if _try_python_literal(text):
+        return FORMAT_PYTHON
+    if _try_csv(text):
         return FORMAT_CSV
-
-    if suffix == ".json":
-        try:
-            json.loads(t)
-            return FORMAT_JSON
-        except json.JSONDecodeError:
-            pass
-    if suffix in (".csv", ".tsv"):
-        if _try_csv(t):
-            return FORMAT_CSV
-    if suffix == ".php" and _try_php_serialize(raw.strip()):
-        return FORMAT_PHP_SERIALIZE
+    if _try_yaml_subset(text, suffix):
+        return FORMAT_YAML
 
     raise ValueError(
-        "Could not detect format (try JSON, CSV, or PHP serialize). "
-        "Arbitrary PHP source (array(), var_export) is not supported as input."
+        "Could not detect format. Supported inputs match all convert array output types "
+        f"({', '.join(OUTPUT_FORMATS)}). "
+        "If detection fails, use --from-format."
     )
 
 

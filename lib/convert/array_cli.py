@@ -6,8 +6,14 @@ import argparse
 import sys
 from pathlib import Path
 
+from convert.parsers import INPUT_FORMAT_CHOICES
 from convert.pipeline import convert_file
 from convert.serializers import OUTPUT_FORMATS
+from convert.transforms import (
+    TRANSFORM_CHOICES,
+    TRANSFORM_PARAM_BASES,
+    validate_transform_spec,
+)
 
 
 def _reject_dotdot(p: Path) -> None:
@@ -26,9 +32,35 @@ def resolve_output_path(input_path: Path, output_spec: str) -> Path:
     return joined
 
 
+def _transform_spec_type(s: str) -> str:
+    try:
+        validate_transform_spec(s)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+    return s
+
+
+def _epilog() -> str:
+    """Help footer listing transform names (kept in sync with convert.transforms)."""
+    names = ", ".join(TRANSFORM_CHOICES)
+    param = ", ".join(TRANSFORM_PARAM_BASES)
+    return (
+        "Transforms (-T/--transform, repeatable; order matters):\n"
+        f"  {names}\n"
+        f"  parameterized ({param}): remove_column:N, remove_row:N, "
+        "remove_rows_where:N=VALUE\n"
+        "  (0-based N; VALUE matches str(cell).strip()). Full detail: man codeassist."
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        description="Convert structured data between JSON, CSV, JavaScript (JSON subset), and PHP serialize/export.",
+        description=(
+            "Convert structured data between JSON, CSV, Python literals, JavaScript (JSON subset), "
+            "Ruby, YAML subset, TypeScript (as const), and PHP serialize/export."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_epilog(),
     )
     p.add_argument("--input", "-i", required=True, help="Input file path")
     p.add_argument(
@@ -48,8 +80,26 @@ def main(argv: list[str] | None = None) -> int:
         "--from-format",
         "-f",
         default=None,
-        choices=["json", "csv", "php_serialize"],
+        choices=INPUT_FORMAT_CHOICES,
         help="Override automatic input format detection",
+    )
+    p.add_argument(
+        "--ts-export-name",
+        default=None,
+        metavar="NAME",
+        help="For --to-format typescript: exported const name (default: data)",
+    )
+    p.add_argument(
+        "--transform",
+        "-T",
+        action="append",
+        default=None,
+        metavar="SPEC",
+        type=_transform_spec_type,
+        help=(
+            "Transform parsed data before output (repeat for order). "
+            "Use a name from the list below, or a parameterized form; see epilog and man codeassist(1)."
+        ),
     )
     args = p.parse_args(argv)
 
@@ -65,7 +115,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        src, dst = convert_file(input_path, out_path, args.to_format, args.from_format)
+        src, dst = convert_file(
+            input_path,
+            out_path,
+            args.to_format,
+            args.from_format,
+            typescript_export_name=args.ts_export_name,
+            transforms=args.transform if args.transform else None,
+        )
     except (OSError, ValueError, TypeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

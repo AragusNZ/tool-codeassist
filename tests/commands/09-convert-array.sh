@@ -19,6 +19,9 @@ PATH="${PATH}" codeassist convert array --input "${TMP}/ca-in.json" --output out
 grep -q '^n$' "${TMP}/out.csv" || die "csv header"
 
 PATH="${PATH}" codeassist convert array --help | grep -q -- '--to-format' || die "help should mention --to-format"
+PATH="${PATH}" codeassist convert array --help | grep -q -- '--transform' || die "help should mention --transform"
+PATH="${PATH}" codeassist convert array --help | grep -q 'dedupe_rows' || die "help should list a transform name"
+PATH="${PATH}" codeassist convert array --help | grep -q 'remove_column' || die "help should mention remove_column"
 
 _fixture="${ROOT}/tests/fixtures/array-convert/sample.json"
 [[ -f "${_fixture}" ]] || die "fixture missing"

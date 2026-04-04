@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from convert.detect import infer_format, read_input
 from convert.parsers import PARSERS
-from convert.serializers import OUTPUT_FORMATS, SERIALIZERS
+from convert.serializers import FORMAT_TYPESCRIPT, OUTPUT_FORMATS, SERIALIZERS
+from convert.serializers.typescript_serializer import serialize as serialize_typescript
+from convert.transforms import apply_transforms
 
 
 def convert_file(
@@ -14,9 +17,15 @@ def convert_file(
     output_path: Path,
     to_format: str,
     from_format: str | None = None,
+    typescript_export_name: str | None = None,
+    transforms: Sequence[str] | None = None,
 ) -> tuple[str, str]:
     """
     Read ``input_path``, convert to ``to_format``, write ``output_path``.
+
+    ``transforms`` are applied in order to the parsed value before serialization
+    (see ``convert.transforms``). Each entry is either a zero-argument name or a
+    parameterized token such as ``remove_column:0`` (see ``validate_transform_spec``).
 
     Returns ``(detected_or_used_input_format, to_format)`` for messaging.
     """
@@ -28,7 +37,15 @@ def convert_file(
         raise ValueError(f"unknown output format: {to_format}; choose one of {OUTPUT_FORMATS}")
 
     parsed = PARSERS[src_fmt](text, input_path)
-    body = SERIALIZERS[to_format](parsed)
+    if transforms:
+        parsed = apply_transforms(parsed, transforms)
+    if to_format == FORMAT_TYPESCRIPT:
+        body = serialize_typescript(
+            parsed,
+            export_name=typescript_export_name or "data",
+        )
+    else:
+        body = SERIALIZERS[to_format](parsed)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(body, encoding="utf-8", newline="\n")
     return src_fmt, to_format
